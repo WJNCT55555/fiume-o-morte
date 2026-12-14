@@ -9,6 +9,7 @@ import type { Advisor } from '../content/types';
 export const giulietti: Advisor = { id: 'giulietti', zh: '朱塞佩·朱列蒂', it: 'Giuseppe Giulietti',
       faction: 'sindacalisti',
       require: function (s) { return !!s.flags.persia; },
+      requireText: { zh: '需要接收「波斯号」送来的物资。', it: 'Occorre accettare il carico della Persia.' },
       bio: { zh: '海事工人联合会领袖，把波斯号从墨西拿海峡开进阜姆的人。他手上没有兵，只有海员——而封锁线是由海员值守的。', it: 'Capo della Federazione della gente di mare, portò la Persia a Fiume dallo Stretto di Messina. Non dispone di soldati, ma di marinai: gli stessi che sorvegliano il blocco.' },
       portrait: 'img/Portrait/Portrait_giuseppe_giulietti.png',
       actions: [

@@ -2,8 +2,7 @@ import type { Advisor } from '../content/types';
 
 export const micheletti: Advisor = { id: 'micheletti', zh: '彼得罗·米凯莱蒂', it: 'Pietro Micheletti', faction: 'arditi',
       bio: { zh: '阿迪蒂军官，1920 年 12 月被派去和诗人谈投降条件的那个人。', it: 'Ufficiale degli Arditi, inviato nel dicembre 1920 a discutere con il Poeta le condizioni della resa.' },
-      /* No portrait. He used to be shown D'Annunzio's photograph — the man he
-         was sent to negotiate with. See PORTRAIT_ART_DIRECTION.md. */
+      portrait: 'img/Portrait/Portrait_pietro_micheletti.png',
       actions: [
         { id: 'discipline', text: { zh: '整训军团', it: 'Inquadrare la Legione' },
           subtitle: { zh: '使用 6 点军备加强军团训练与治安制度，牺牲少量革命热情。', it: 'Impiegare 6 armi per rafforzare addestramento e ordine, riducendo il fervore.' },

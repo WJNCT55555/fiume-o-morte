@@ -22,7 +22,7 @@
   W.FACTIONS = [
     { id: 'sindacalisti', zh: '工团派', it: 'Sindacalisti', order: 0, inf: 24, dis: 16, color: '#ab2b17',
       blurb: '怀揣着对民族自由左翼乌托邦幻想的工会领袖与知识分子们齐聚阜姆，尝试将这座亚得里亚海小城进行劳动、平等、进步的美德实验并将打造为全球被压迫民族革命的灯塔。' },
-    { id: 'futuristi', zh: '未来主义派', it: 'Futuristi', order: 1, inf: 18, dis: 26, color: '#6a0a71',
+    { id: 'futuristi', zh: '未来主义者', it: 'Futuristi', order: 1, inf: 18, dis: 26, color: '#6a0a71',
       blurb: '先锋派艺术家将赋予了阜姆近乎荒诞的剧场狂欢特质。速度、机械、噪音与反叛，彻底打破一切传统道德与资产阶级世俗秩序。在未来主义者的煽动下，一场绝对的审美颠覆与激进行动将从阜姆起航，直到彻底撕碎旧世界。' },
     { id: 'arditi', zh: '阿迪蒂', it: 'Arditi', order: 2, inf: 26, dis: 22, color: '#4c4545',
       blurb: '这群口衔短剑、身着黑衫的一战幸存者构成了军团最坚硬的军事骨架。带着极度的战壕创伤与病态的英雄主义迷醉涌入阜姆，将战场上冲锋的决死姿态构成了军团最坚硬的武装骨架。' },

@@ -38,7 +38,8 @@ function ok(cond, msg) {
 }
 
 const portraitDir = path.join(__dirname, '..', 'public', 'img', 'Portrait');
-fs.readdirSync(portraitDir).forEach(file => {
+const portraitFiles = fs.readdirSync(portraitDir);
+portraitFiles.forEach(file => {
   ok(/^Portrait_[a-z0-9]+(?:_[a-z0-9]+)*\.png$/.test(file), `portrait filename ${file}`);
 });
 
@@ -50,7 +51,7 @@ const IMAGE_SIGNATURES = [
   { ext: '.jpg', test: b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   { ext: '.webp', test: b => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' },
 ];
-fs.readdirSync(portraitDir).forEach(file => {
+portraitFiles.forEach(file => {
   const bytes = fs.readFileSync(path.join(portraitDir, file)).subarray(0, 12);
   const ext = path.extname(file).toLowerCase();
   const sig = IMAGE_SIGNATURES.find(s => s.ext === ext);
@@ -99,21 +100,10 @@ ok(W.PARTIES.filter(p => p.player).map(p => p.id).join(',') === 'LEG', 'only the
   ok(missing.length === 0, '每个政党都有党徽：' + (missing.length ? missing.join(', ') : '全部就位'));
 }
 
-/* Advisor portraits are content, not UI: they live on the advisor records in
-   src/game/advisors/*.ts and are read through Sel.advisors. A declared portrait
-   must exist; the advisors below are the ones with no likeness on file yet, so
-   that list can only shrink. */
-const advisorsWithoutPortrait = W.ADVISORS.filter(a => !a.portrait).map(a => a.id);
+/* All current advisors have portraits, including those unlocked by events. */
 W.ADVISORS.forEach(advisor => {
-  if (!advisor.portrait) return;
-  ok(fs.existsSync(path.join(__dirname, '..', 'public', advisor.portrait)), `advisor ${advisor.id} portrait is missing`);
+  ok(!!advisor.portrait, `advisor ${advisor.id} has no portrait`);
 });
-/* A named allowlist rather than a count: a new advisor added without a likeness
-   now fails here instead of sliding in under an upper bound. These two are the
-   ones with no portrait on file. */
-const PORTRAIT_GAPS = ['miani', 'micheletti'];
-ok(advisorsWithoutPortrait.slice().sort().join(',') === PORTRAIT_GAPS.slice().sort().join(','),
-  '无肖像顾问名单应与 PORTRAIT_GAPS 一致；实际：' + (advisorsWithoutPortrait.join(', ') || '无'));
 /* Declaring a portrait is not the same as showing one: the roster, the seat row
    and the deck all read it off `Sel.advisors`, so a field dropped in that
    projection turns every advisor into a lettered placeholder while the files sit
@@ -122,6 +112,9 @@ ok(advisorsWithoutPortrait.slice().sort().join(',') === PORTRAIT_GAPS.slice().so
   const s = Eng.createState('1919-09', 'historical', 7);
   const projected = F.Sel.advisors(s);
   ok(projected.length === W.ADVISORS.length, '顾问列表长度与数据一致');
+  const carli = projected.find(a => a.id === 'carli');
+  ok(carli?.faction === 'futuristi' && carli.factionZh === '未来主义者' && carli.factionIt === 'Futuristi',
+    '卡利的顾问席和顾问菜单应显示未来主义者');
   W.ADVISORS.forEach(a => {
     const row = projected.filter(x => x.id === a.id)[0];
     if (!row) { ok(false, `Sel.advisors 漏掉了顾问 ${a.id}`); return; }
@@ -171,6 +164,17 @@ ok(advisorsWithoutPortrait.slice().sort().join(',') === PORTRAIT_GAPS.slice().so
   const cooling = F.Sel.advisorView(used, 'carli');
   ok(cooling.actions.every(o => !o.enabled) && cooling.cdLeft === used.advisors.cooldown,
     'one advisor action must place all advisors on cooldown');
+  const startClock = F.Sel.advisorClock(used);
+  ok(startClock.remaining === 6 && startClock.total === 6 && startClock.date.m === 12 &&
+    startClock.date.d === 15 && startClock.half === 'first', '顾问冷却按六个半月推进，9 月上半月使用后于 12 月上半月恢复');
+  const december = { ...used, date: { y: 1919, m: 12, d: 31 } };
+  const acrossYear = F.Sel.advisorClock(december);
+  ok(acrossYear.date.y === 1920 && acrossYear.date.m === 3 && acrossYear.date.d === 31 &&
+    acrossYear.half === 'second', '跨年时应保留下半月，按实际月末恢复');
+  const replaced = Eng.dispatch(Eng.dispatch(used, { type: 'FIRE_ADVISOR', advisorId: 'keller' }).state,
+    { type: 'HIRE_ADVISOR', advisorId: 'miani' }).state;
+  ok(F.Sel.advisorClock(replaced).remaining === 6 && F.Sel.advisorView(replaced, 'miani').seat === 2,
+    '换人沿用全团冷却和在任顺序');
   used.advisors.lastAction = 0;
   used.monthIndex = 5;
   used.turn = 6;
@@ -183,6 +187,13 @@ ok(advisorsWithoutPortrait.slice().sort().join(',') === PORTRAIT_GAPS.slice().so
   const military = F.Sel.advisorView(m, 'micheletti');
   ok(!military.actions[0].enabled && military.actions[0].reason.zh.includes('6') && military.actions[1].enabled,
     'insufficient arms must disable only the directive that spends arms');
+  const blocked = F.Sel.advisorView({ ...m, ap: 0, advisors: { ...m.advisors, lastAction: 0 },
+    factions: { ...m.factions, arditi: { ...m.factions.arditi, dis: 71 } } }, 'micheletti');
+  ok(blocked.limits.dissent && blocked.limits.ap && blocked.limits.cooldown &&
+    blocked.actions[0].restriction.zh.includes('6') && !blocked.actions[1].restriction,
+    '冷却和行动点不足不能覆盖派系与单项指令限制');
+  ok(F.Sel.advisors(m).filter(a => !a.unlocked && !a.active).every(a => a.hireReason?.zh && a.hireReason?.it),
+    '未解锁顾问应提供中意文任命条件');
   const cases = [
     { label: 'missing selection', state: s, advisorId: 'keller' },
     { label: 'foreign directive', state: s, advisorId: 'keller', optionId: 'newspaper' },
@@ -220,11 +231,38 @@ ok(advisorsWithoutPortrait.slice().sort().join(',') === PORTRAIT_GAPS.slice().so
   ok(loaded.advisors.active.length === 2, '剔除后席位计数与实际在任顾问一致');
 }
 const imageManifest = require(path.join(__dirname, '..', 'public', 'img', 'manifest.json'));
+const ui = require(path.join(base, 'legacy', 'ui', 'components', 'common.js'));
+const portraits = new Set([
+  ...W.ADVISORS.map(a => a.portrait),
+  ...W.PARTIES.map(p => p.leader?.portrait).filter(Boolean),
+  ...W.MINISTRIES.map(m => ui.HOLDER_AVATAR[m.id]).filter(Boolean),
+]);
+for (const [key, person] of Object.entries(ui.STORY_PORTRAITS)) {
+  const [id, option] = key.split('.');
+  const story = Eng.CARD_BY_ID[id] || Eng.EVENT_BY_ID[id];
+  ok(story && (!option || story.options.some(o => o.id === option)), `unknown portrait context ${key}`);
+  portraits.add(person.portrait);
+}
+const portraitPaths = new Set(portraitFiles.map(file => 'img/Portrait/' + file));
+portraits.forEach(file => ok(portraitPaths.has(file), `missing or miscapitalized portrait ${file}`));
+// Check the spelling even when both the filename and the binding share a typo.
+// A group portrait or style variant can include additional names or suffixes.
+function checkNamedPortrait(person, binding) {
+  const slug = person.it.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const file = 'img/Portrait/Portrait_' + slug + '.png';
+  if (portraitPaths.has(file)) ok(binding === file, `unbound or incorrect portrait for ${person.it}`);
+  if (binding) ok(binding.replace(/\.png$/, '_').includes('_' + slug + '_'),
+    `portrait filename does not match ${person.it}: ${binding}`);
+}
+W.MINISTRIES.forEach(m => checkNamedPortrait(m.holder, ui.HOLDER_AVATAR[m.id]));
+W.PARTIES.forEach(p => checkNamedPortrait(p.leader, p.leader.portrait));
+W.ADVISORS.forEach(a => checkNamedPortrait(a, a.portrait));
+Object.values(ui.STORY_PORTRAITS).forEach(person => checkNamedPortrait(person, person.portrait));
 Object.entries(imageManifest).forEach(([key, item]) => {
   ok(fs.existsSync(path.join(__dirname, '..', 'public', 'img', item.file)), `manifest image ${key} is missing`);
+  if (item.file.startsWith('Portrait/')) ok(portraits.has('img/' + item.file), `unassigned portrait ${key}`);
 });
 
-/* Every portrait the game can show, whichever layer declares it. */
 function checkInvariants(s, tag) {
   W.CLASSES.forEach(c => {
     const cls = s.classes[c.id];
@@ -518,7 +556,11 @@ console.log('\n6a.1) 德·安布里斯与宪章立法链');
 {
   const arrival = Eng.createState('1919-09', 'historical', 48);
   arrival.currentEvent = 'ev_1920_01_deambris';
+  ok(F.Sel.cabinetLeadership(arrival).chief.id === 'giuriati', '德·安布里斯抵达事件结算前，内阁首长仍为朱里亚蒂');
   const joined = Eng.dispatch(arrival, { type: 'RESOLVE_EVENT', optionId: 'assumere' }).state;
+  const leadership = F.Sel.cabinetLeadership(joined);
+  ok(leadership.chief.id === 'deambris' && leadership.commander.it === W.PLAYER.leader.it &&
+    F.Sel.rettori(joined).length === 7, '内阁首长交接不改变司令官和七部席位');
   ok(joined.currentEvent === 'ev_carta_programma', '德·安布里斯加入后立即出现立法纲领');
   ok(Eng.dispatch(arrival, { type: 'RESOLVE_EVENT', optionId: 'assumere' }).state.currentEvent === 'ev_carta_programma',
     '重复开局不会丢失静态事件的后续节点');

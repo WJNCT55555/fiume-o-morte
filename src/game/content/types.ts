@@ -58,6 +58,7 @@ export interface Advisor {
       the initial-letter plate instead of borrowing another man's face. */
   portrait?: string;
   require?: (state: SimulationState) => boolean;
+  requireText?: LocalizedText;
 }
 
 export interface EventOption {

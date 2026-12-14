@@ -5,6 +5,8 @@ import { SidePanel } from './SidePanel';
 import { MainArea } from './MainArea';
 import { MapView } from '../map/MapView';
 import { EventBoard } from './EventBoard';
+import { LawScreen } from './LawScreen';
+import { Cabinet } from './Cabinet';
 import { legacyToReact } from '../lib/legacyReact';
 
 export function GameScreen() {
@@ -28,6 +30,7 @@ export function GameScreen() {
     <div className="board">
       <SidePanel node={columns[0]} refresh={refresh} />
       <div className="col col--c">
+        {ui.tab === 'arengo' && !pending && <Cabinet />}
         {/* While an event is pending the sheet REPLACES the tab area rather than
             sitting above it. Leaving the action panel (decks, hand, advisors)
             visible next to an unresolved decision invites the player to keep
@@ -35,7 +38,11 @@ export function GameScreen() {
             refused until it is, so the tabs would be a dead end anyway. */}
         {inline
           ? <div className="inline-event">{inline}</div>
-          : (ui.tab === 'mappa' ? <MapView node={columns[1]} refresh={refresh} /> : <MainArea node={columns[1]} refresh={refresh} />)}
+          : (ui.tab === 'mappa'
+            ? <MapView node={columns[1]} refresh={refresh} />
+            : ui.tab === 'leggi'
+              ? <LawScreen />
+              : <MainArea node={columns[1]} refresh={refresh} />)}
       </div>
       <EventBoard node={columns[2]} refresh={refresh} />
     </div>

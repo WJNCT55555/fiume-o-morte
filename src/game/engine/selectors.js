@@ -359,11 +359,22 @@
       };
     };
 
+    // Offices are independent of the player's optional advisor appointments.
+    // The January arrival event is also the handover of the cabinet.
+    S.cabinetLeadership = function (st) {
+      var chiefId = st.flags.deambris_arrived ? 'deambris' : 'giuriati';
+      return {
+        commander: W.PARTY_BY_ID.LEG.leader,
+        chief: W.ADVISORS.find(function (a) { return a.id === chiefId; })
+      };
+    };
+
     S.rettori = function (st) {
       return W.MINISTRIES.map(function (m) {
         var owner = st.cabinet[m.id];
         var p = W.PARTY_BY_ID[owner] || { zh: owner, it: owner, color: '#8A7A5A' };
-        return { id: m.id, zh: m.zh, it: m.it, power: m.power, holder: m.holder || '',
+        return { id: m.id, zh: m.zh, it: m.it, power: m.power, holder: Core.L(m.holder),
+          heldByCommander: m.holder === W.PLAYER.leader,
           owner: owner, ownerZh: p.zh, ownerIt: p.it, color: p.color, mine: owner === st.playerForce };
       });
     };
@@ -466,6 +477,13 @@
       return out;
     };
 
+    S.advisorClock = function (st) {
+      var remaining = Eng.advisorCooldown(st);
+      var date = st.date;
+      for (var i = 0; i < remaining; i++) date = Core.nextHalfMonth(date);
+      return { total: st.advisors.cooldown, remaining: remaining, date: date, half: Core.halfMonth(date) };
+    };
+
     S.advisors = function (st) {
       return W.ADVISORS.map(function (a) {
         var unlocked = a.require ? a.require(st) : true;
@@ -475,7 +493,9 @@
         /* `portrait` has to travel with the advisor: the roster, the seat row and
            the deck all render it, and dropping it here silently reduced every
            advisor to a lettered placeholder. */
-        var options = Eng.advisorOptions(st, a);
+        var limits = Eng.advisorLimits(st, a);
+        var options = Eng.advisorOptions(st, a, limits);
+        var seat = st.advisors.active.indexOf(a.id) + 1;
         return { id: a.id, zh: a.zh, it: a.it, bio: a.bio,
           actions: options, optionCount: options.length,
           availableCount: options.filter(function (o) { return o.enabled; }).length,
@@ -483,7 +503,8 @@
           faction: a.faction, external: !a.faction,
           factionZh: f ? f.zh : '外部盟友', factionIt: f ? f.it : 'Alleati esterni',
           factionColor: f ? f.color : '#8A8377',
-          active: st.advisors.active.indexOf(a.id) >= 0, unlocked: unlocked,
+          active: seat > 0, seat: seat, unlocked: unlocked, limits: limits,
+          hireReason: !seat && !unlocked ? a.requireText : null,
           dissent: dis, cdLeft: cdLeft };
       });
     };

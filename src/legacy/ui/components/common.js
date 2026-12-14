@@ -111,9 +111,13 @@
          non-advisor screens ask for by name live here. */
       caviglia: 'img/Portrait/Portrait_enrico_caviglia.png',
       giolitti: 'img/Portrait/Portrait_giovanni_giolitti.png',
+      kochnitzky: 'img/Portrait/Portrait_leon_kochnitzky.png',
+      marinetti: 'img/Portrait/Portrait_filippo_tommaso_marinetti_futurism.png',
       hostventuri: 'img/Portrait/Portrait_giovanni_host_venturi.png',
       bacci: 'img/Portrait/Portrait_icilio_bacci.png',
       pantaleoni: 'img/Portrait/Portrait_maffeo_pantaleoni.png',
+      marassi: 'img/Portrait/Portrait_clemente_marassi.png',
+      lenaz: 'img/Portrait/Portrait_lionello_lenaz.png',
       foto_fiume: 'img/History/foto_fiume.jpg',
       scudetto: 'img/History/dannunzio_scudetto.jpg',
       popolo: 'img/History/impresa_fiume.jpg',
@@ -128,7 +132,16 @@
     };
     UI.HOLDER_AVATAR = {
       esteri: UI.IMG.comandante, difesa: UI.IMG.hostventuri,
-      interno: UI.IMG.bacci, finanze: UI.IMG.pantaleoni
+      interno: UI.IMG.bacci, finanze: UI.IMG.pantaleoni,
+      lavoro: UI.IMG.marassi, istruzione: UI.IMG.lenaz
+    };
+    // An option-specific portrait belongs only to that choice, even when locked.
+    UI.STORY_PORTRAITS = {
+      az_fiume_league: { zh: '莱昂·科赫尼茨基', it: 'Léon Kochnitzky', portrait: UI.IMG.kochnitzky },
+      'az_fazioni.futuristi': { zh: '菲利波·托马索·马里内蒂', it: 'Filippo Tommaso Marinetti', portrait: UI.IMG.marinetti },
+      ev_1920_04_sciopero: W.PARTY_BY_ID.AUT.leader,
+      ev_1920_06_romafronte: { zh: '乔瓦尼·焦利蒂', it: 'Giovanni Giolitti', portrait: UI.IMG.giolitti },
+      ev_natale: { zh: '恩里科·卡维利亚', it: 'Enrico Caviglia', portrait: UI.IMG.caviglia }
     };
 
     return UI;

@@ -3,6 +3,7 @@ import type { Advisor } from '../content/types';
 export const grossich: Advisor = { id: 'grossich',  zh: '安东尼奥·格罗西奇', it: 'Antonio Grossich', faction: null,
       bio: { zh: '意大利国民委员会主席，碘酊的发明者。城里最受尊敬、也最不信任诗人的人。', it: 'Presidente del Consiglio nazionale italiano e pioniere dell’uso chirurgico della tintura di iodio. Rispettato dalla città, diffida del Poeta.' },
       require: function (s) { return s.legitimacy >= 50; },
+      requireText: { zh: '军团民意达到 50 后可任命。', it: 'Occorre un consenso della Legione di almeno 50.' },
       portrait: 'img/Portrait/Portrait_antonio_grossich.png',
       actions: [
         { id: 'patriarch', text: { zh: '请元老出面', it: 'Mobilitare il patriarca' },

@@ -156,14 +156,58 @@
    Deck tiles are card backs: a rule inside a rule. Slots are the fields they
    land on. Flat ink on flat paper throughout.
    --------------------------------------------------------------------------- */
-.decks { gap: 11px !important; }
+.action-table, .advisor-table {
+  padding: 9px 11px;
+  container-type: inline-size;
+}
+.decks {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  justify-content: center;
+  grid-template-columns: repeat(2, minmax(0, clamp(126px, 16vh, 174px)));
+}
+/* Both rows use the hand's column count, even when the sandbox has five
+   spaces and the advisor row has only four cards. Centre incomplete rows. */
+.slots, .advslots {
+  --columns: 4;
+  --gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: start;
+  justify-content: center;
+}
+:where(.has-wide-hand) :is(.slots, .advslots) { --columns: 5; }
+/* Use the width of the play area, which changes when the side panels move. */
+@container (width < 708px) {
+  :where(.has-wide-hand) :is(.slots, .advslots) { --columns: 3; }
+}
+@container (width < 564px) {
+  .slots, .advslots { --columns: 2; }
+}
+@container (width < 276px) {
+  .slots, .advslots { --columns: 1; }
+}
+.slots > .slot, .advslots > :is(.advslot, .advdeck) {
+  flex: 0 0 auto;
+  width: min(260px, calc((100% + var(--gap)) / var(--columns) - var(--gap)));
+}
+.deck, .slot, .advslot, .advdeck {
+  aspect-ratio: 3 / 4;
+  min-width: 0;
+  min-height: 0;
+}
 .deck {
+  width: 100%;
   position: relative;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
   background: #12100C !important;
   border: 1px solid var(--gold) !important;
   box-shadow: none !important;
   padding: 12px 13px !important;
-  min-height: 82px !important;
 }
 /* Corner ticks, the way an engraved plate is trimmed. */
 .deck::before,
@@ -181,39 +225,25 @@
   border-color: var(--gold-lit) !important;
 }
 .deck__n { font-size: 14px !important; letter-spacing: .06em; }
-.deck__s { font-size: 10px !important; color: var(--gold-dim) !important; }
-.deck__ic svg { width: 26px; height: 26px; }
+.deck__s { font-size: 11px; color: var(--gold-dim); margin-top: 6px; }
+.deck__ic svg { display: block; width: 36px; height: 36px; }
 
-/* Slots: a ruled field. Empty ones show the slot number as a ghosted numeral. */
-.slots { gap: 11px !important; }
-.slot {
+.slot, .advslots > .advslot--empty {
+  container-type: inline-size;
   background: #0B0A07 !important;
   border: 1px solid rgba(201, 162, 39, .3) !important;
-  padding: 12px !important;
-  min-height: 196px !important;
+  padding: clamp(7px, 1.3cqi, 12px) !important;
   position: relative;
 }
-.slot--empty { border-color: rgba(201, 162, 39, .16) !important; }
-.slot--empty::after {
+.slot--empty, .advslots > .advslot--empty {
+  border-color: rgba(201, 162, 39, .16) !important;
+  pointer-events: none;
+}
+.slot--empty::after, .advslot--empty::after {
   content: '';
   position: absolute;
   inset: 6px;
   border: 1px dashed rgba(201, 162, 39, .14);
-  pointer-events: none;
-}
-.slot__i { font-size: 30px !important; color: rgba(201, 162, 39, .16) !important; }
-.slot__e { font-size: 9.5px !important; letter-spacing: .22em !important; }
-/* The "empty" label inside an unfilled slot. The dashed rule comes from
-   .slot--empty::after; this is just the word, centred in the reserved space. */
-.slot__ph {
-  position: absolute;
-  left: 0; right: 0; top: 50%;
-  transform: translateY(-50%);
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .18em;
-  color: rgba(201, 162, 39, .38);
   pointer-events: none;
 }
 .slot--full { border-color: var(--gold) !important; }
@@ -234,13 +264,30 @@
   border-bottom: 1px solid rgba(201, 162, 39, .2);
   margin-bottom: 7px;
 }
-.slot__n { font-size: 15.5px !important; margin: 0 0 5px !important; }
-.slot__t { font-size: 12px !important; line-height: 1.6 !important; color: rgba(233, 220, 188, .68) !important; }
+.slot__n { font-size: 15.5px; line-height: 1.35; margin: 0 0 5px; }
+.slot__t {
+  /* Only the narrative can scroll. Costs and both actions stay in view. */
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-dim) #0B0806;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(233, 220, 188, .68);
+}
+.slot--full > :not(.slot__t) { flex-shrink: 0; }
 .slot__cost {
   font-size: 10px !important;
   padding-top: 7px;
   border-top: 1px solid rgba(201, 162, 39, .16);
   margin-top: 8px !important;
+}
+@container (width < 145px) {
+  .slot__deck { padding-bottom: 3px; margin-bottom: 4px; }
+  .slot__n { font-size: 14px; }
+  .slot__cost { padding-top: 4px; margin-top: 4px !important; }
+  .slot .btn--sm { padding-inline: 6px; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1319,6 +1366,19 @@
   line-height: 1.8 !important;
   overflow-wrap: anywhere;
 }
+.modal__body:has(> .story-portrait) { display: flow-root; }
+.story-portrait {
+  float: left;
+  width: clamp(60px, 16%, 90px);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 25%;
+  margin: 4px 16px 6px 0;
+  border: 1px solid #735837;
+  outline: 1px solid #b09562;
+  outline-offset: 2px;
+}
+.opt--card > .story-portrait { width: 39px; margin: 2px 14px 2px 0; }
 .modal--event .event-sheet__narrative .evres { margin-top: 20px; }
 .modal--event .event-sheet__choices {
   margin: 20px 18px 22px;

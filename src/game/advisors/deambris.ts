@@ -9,6 +9,7 @@ export const deambris: Advisor = { id: 'deambris',  zh: '阿尔切斯特·德·�
          The chained programme event starts the `carta` journal after his arrival.
          His action advances its labor requirement once it is open. */
       require: function (s) { return !!s.flags.deambris_arrived; },
+      requireText: { zh: '等待德·安布里斯抵达阜姆。', it: 'Attendere l’arrivo di De Ambris a Fiume.' },
       actions: [
         { id: 'corporations', text: { zh: '召开法团院', it: 'Convocare il Consiglio dei Provvisori' },
           subtitle: { zh: '推动劳动立法，让工人与港口代表进入制度。', it: 'Promuovere le leggi sul lavoro e dare voce ai lavoratori e al porto.' },

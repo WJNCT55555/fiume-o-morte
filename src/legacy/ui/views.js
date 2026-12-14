@@ -28,19 +28,12 @@
     function assetUrl(path) {
       return path ? String(path).replace(/^\/+/, '') : '';
     }
-    var HOLDER_AVATAR = {
-      esteri: V.IMG.comandante, difesa: V.IMG.hostventuri,
-      interno: V.IMG.bacci, finanze: V.IMG.pantaleoni
-    };
-    var EVENT_PHOTO = [
-      ['ev_1920_09_carta', V.IMG.proclama], ['ev_1920_10_blocco', V.IMG.porto],
-      ['ev_1920_11_rapallo', V.IMG.scudetto], ['ev_natale', V.IMG.foto_fiume],
-      ['ev_natale_fight', V.IMG.foto_fiume], ['ev_natale_deal', V.IMG.proclama],
-      ['ev_natale_after', V.IMG.esilio], ['ev_1921_04_elezioni', V.IMG.proclama],
-      ['ev_coup', V.IMG.hostventuri],
-      /* ev_1922_10_roma was removed with the 1922 march line. */
-      ['ev_1924_01_rome', V.IMG.giolitti]
-    ];
+    function storyPortrait(key) {
+      var person = UI.STORY_PORTRAITS[key];
+      if (!person) return null;
+      var name = Core.L(person);
+      return h('img', { class: 'story-portrait', src: assetUrl(person.portrait), alt: name, title: name });
+    }
 
     function icon(name, size, cls) { return Orn.icon(name, { size: size || 18, cls: cls }); }
 
@@ -108,13 +101,12 @@
        ============================================================ */
     function resbar(st, ui, act) {
       var res = Sel.resources(st);
-      var crisis = Sel.crisis(st);
       var era = Sel.eraYear(st);
       var slots = [h('div', { class: 'resbar__date' }, [
         h('div', { class: 'resbar__d1' }, Core.dateLabel(st.date)),
         h('div', { class: 'resbar__d2' }, T('bar.era') + ' ' + T('bar.anndi', { n: Core.roman(era) }))
       ])];
-      [res[0], res[1], res[3]].forEach(function (r) {
+      res.filter(function (r) { return r.id === 'tesoro' || r.id === 'milizia'; }).forEach(function (r) {
         /* One line, in the active locale. The Italian used to be printed
            underneath as a second line; the UI is single-language now. */
         slots.push(h('div', { class: 'resslot', title: Core.L(r) }, [
@@ -125,14 +117,15 @@
           ])
         ]));
       });
-      slots.push(h('div', { class: 'resslot resslot--crisis' }, [
-        h('div', { class: 'medallion' }, icon('flame', 19)),
-        h('div', { class: 'resslot__b' }, [
-          h('div', { class: 'resslot__k' }, T('bar.crisi')),
-          h('div', { class: 'resslot__v' }, Math.round(crisis.coup) + ' / 100')
-        ])
-      ]));
       slots.push(h('div', { class: 'resslot resslot--ap' }, [
+        // Medals track the normal turn allowance. The counter also shows sandbox bonuses.
+        h('div', { class: 'ap-medals', 'aria-hidden': 'true' },
+          Array.from({ length: st.maxAp }, function (_, i) {
+            return h('img', {
+              class: 'ap-medal' + (i < st.ap ? '' : ' is-spent'),
+              src: assetUrl('img/UI/action_point_medal.png'), alt: '', draggable: 'false'
+            });
+          })),
         h('div', { class: 'resslot__b' }, [
           h('div', { class: 'resslot__k' }, T('bar.ap')),
           h('div', { class: 'resslot__v' }, st.ap + ' / ' + st.maxAp)
@@ -679,34 +672,47 @@
        Three horizontal slots plus one deck. Picking an advisor from the deck
        seats them in a free slot; a seated advisor can act or be dismissed.
        ============================================================ */
+    V.advisorClock = function (st) {
+      var clock = Sel.advisorClock(st);
+      var elapsed = clock.total - clock.remaining;
+      var label = clock.remaining ? T(clock.remaining === 1 ? 'adv.oneTurn' : 'adv.timer', { n: clock.remaining }) : T('adv.readyNow');
+      var segments = [];
+      for (var i = 0; i < clock.total; i++) {
+        segments.push(h('i', { class: i < elapsed ? 'is-filled' : '' }));
+      }
+      return h('div', { class: 'advisor-clock' + (clock.remaining ? ' is-cooling' : '') }, [
+        h('div', { class: 'advisor-clock__gauge' }, [
+          h('b', {}, T('adv.clock')),
+          h('span', { class: 'advisor-clock__steps', role: 'progressbar', 'aria-label': T('adv.clock'),
+            'aria-valuemin': 0, 'aria-valuemax': clock.total, 'aria-valuenow': elapsed, 'aria-valuetext': label }, segments),
+          h('strong', {}, label)
+        ]),
+        h('span', { class: 'advisor-clock__note' }, clock.remaining
+          ? T('adv.' + clock.half, clock.date) + ' · ' + T('adv.noReset')
+          : T('adv.interval', { n: clock.total }))
+      ]);
+    };
+
     function advisorRow(st, act) {
       var av = Sel.advisors(st);
-      var seated = av.filter(function (a) { return a.active; });
+      var seated = av.filter(function (a) { return a.active; }).sort(function (a, b) { return a.seat - b.seat; });
       var pool = av.filter(function (a) { return !a.active && a.unlocked; });
       var row = h('div', { class: 'advslots' });
 
       for (var i = 0; i < 3; i++) {
         var a = seated[i];
         if (!a) {
-          row.appendChild(h('button', { class: 'advslot advslot--empty', type: 'button',
-            disabled: !pool.length, onclick: act.openAdvisorDeck }, [
-            h('div', { class: 'advslot__i' }, Core.roman(i + 1)),
-            h('div', { class: 'advslot__e' }, T('adv.empty'))
-          ]));
+          row.appendChild(h('div', { class: 'advslot advslot--empty', 'aria-hidden': 'true' }, Core.roman(i + 1)));
           continue;
         }
         var card = h('button', { class: 'advslot advslot--full', type: 'button',
-          'aria-label': Core.L(a) + ' · ' + T('adv.menu'), 'aria-haspopup': 'dialog',
+          'aria-label': Core.roman(a.seat) + ' ' + T('adv.assigned') + ' · ' + Core.L(a) + ' · ' + T('adv.menu'), 'aria-haspopup': 'dialog',
           onclick: act.openAdvisor.bind(null, a.id) });
-        var status = a.cdLeft > 0 ? T('adv.cooling', { n: a.cdLeft / 2 }) :
-          a.availableCount ? T('adv.ready', { n: a.availableCount }) : T('adv.unavailable');
         card.appendChild(h('div', { class: 'advslot__portrait' + (a.portrait ? '' : ' is-placeholder') }, [
           a.portrait
             ? h('img', { src: assetUrl(a.portrait), alt: Core.L(a), loading: 'lazy' })
             : h('span', { class: 'advslot__initial', 'aria-hidden': 'true' }, a.zh.slice(0, 1)),
-          h('span', { class: 'advslot__seat', 'aria-hidden': 'true' }, Core.roman(i + 1)),
-          h('span', { class: 'advslot__status' + (a.availableCount ? ' is-ready' : ''),
-            title: status, 'aria-label': status })
+          h('span', { class: 'advslot__seat', 'aria-hidden': 'true' }, Core.roman(a.seat) + ' ' + T('adv.assigned'))
         ]));
         card.appendChild(h('div', { class: 'advslot__caption' }, [
           h('div', { class: 'advslot__n' }, Core.L(a)),
@@ -719,60 +725,27 @@
         row.appendChild(card);
       }
 
-      var drawable = pool.length > 0 && seated.length < 3;
       row.appendChild(h('button', {
-        class: 'advdeck' + (drawable ? '' : ' is-off'),
-        disabled: !drawable,
-        onclick: function () { act.openAdvisorDeck(); }
+        class: 'advdeck', type: 'button', 'aria-haspopup': 'dialog',
+        title: T('adv.roster'), onclick: act.openAdvisorDeck
       }, [
         h('div', { class: 'advdeck__ic' }, icon('laurel', 22)),
         h('div', { class: 'advdeck__b' }, [
           h('div', { class: 'advdeck__n' }, T('adv.deck')),
           h('div', { class: 'advdeck__s' },
-            seated.length >= 3 ? T('adv.full') : (pool.length ? T('adv.pick') + ' · ' + pool.length : T('adv.none')))
+            pool.length && seated.length < 3 ? T('adv.pick') + ' · ' + pool.length : T('adv.browse'))
         ])
       ]));
 
       return frame('', [
         banner(T('adv.title'), T('adv.sub') + ' · ' + T('adv.seated', { a: seated.length, b: 3 })),
-        h('div', { style: { padding: '9px 11px' } }, row)
+        V.advisorClock(st),
+        h('div', { class: 'advisor-table' }, row)
       ]);
     }
 
-    /* Deck picker for advisors. */
-    V.advisorDeckModal = function (st, act) {
-      var pool = Sel.advisors(st).filter(function (a) { return !a.active && a.unlocked; });
-      var bd = h('div', { class: 'modal__body' });
-      if (!pool.length) {
-        bd.appendChild(h('div', { class: 'evboard__empty' }, T('adv.none')));
-      } else {
-        var list = h('div', { class: 'decklist' });
-        pool.forEach(function (a) {
-          list.appendChild(h('button', {
-            class: 'deckrow', onclick: function () { act.hireAdvisor(a.id); }
-          }, [
-            avatar(assetUrl(a.portrait), a.zh.slice(0, 1)),
-            h('div', { class: 'deckrow__b' }, [
-              h('div', { class: 'deckrow__n' }, Core.L(a)),
-              h('div', { class: 'deckrow__t' }, Core.L(a.bio)),
-              h('div', { class: 'advslot__act' }, T('adv.options', { n: a.optionCount }) + ' · ' +
-                a.actions.map(function (o) { return Core.L(o.text); }).join(' / '))
-            ]),
-            h('div', { class: 'deckrow__m' }, [
-              h('span', { style: { color: a.factionColor } }, Core.L({ zh: a.factionZh, it: a.factionIt })),
-              a.external ? null : h('span', {}, T('adv.diss') + ' ' + a.dissent.toFixed(1))
-            ]),
-            Orn.decoArrow()
-          ]));
-        });
-        bd.appendChild(list);
-      }
-      return V.modal(T('adv.deck'), 'CONSIGLIERI', [bd], [
-        h('div', { class: 'tiny', style: { color: 'rgba(42,30,16,.55)', marginRight: 'auto', alignSelf: 'center' } },
-          T('adv.seated', { a: st.advisors.active.length, b: 3 })),
-        h('button', { class: 'btn btn--ghost', onclick: act.closeAdvisorDeck }, T('btn.back'))
-      ], { cls: 'modal--wide', onScrim: act.closeAdvisorDeck });
-    };
+    // The portrait roster is owned by AdvisorRoster.tsx. In a seated
+    // advisor's dossier, show shared limits once and each option's own lock.
 
     V.advisorModal = function (st, advisorId, act) {
       var a = Sel.advisorView(st, advisorId);
@@ -791,7 +764,8 @@
           h('strong', {}, T('adv.directives')),
           h('span', {}, T('adv.cost'))
         ]),
-        h('p', { class: 'advisor-menu__rule' }, T('adv.rule', { n: st.advisors.cooldown / 2 }))
+        h('div', { class: 'advisor-menu__limits' }, [a.limits.pending, a.limits.ap, a.limits.dissent]
+          .filter(Boolean).map(function (reason) { return h('p', {}, Core.L(reason)); }))
       ]);
       a.actions.forEach(function (option, index) {
         directives.appendChild(h('button', {
@@ -806,10 +780,11 @@
           option.preview.length ? h('div', { class: 'opt__p' }, option.preview.map(function (line) {
             return h('span', { class: 'opt__pv' + (/−/.test(line) ? ' dn' : (/\+/.test(line) ? ' up' : '')) }, line);
           })) : null,
-          option.reason ? h('div', { class: 'opt__lock' }, Core.L(option.reason)) : null
+          option.restriction ? h('div', { class: 'opt__lock' }, Core.L(option.restriction)) : null
         ]));
       });
       return V.modal(Core.L(a), T('adv.menu'), [
+        V.advisorClock(st),
         h('div', { class: 'advisor-menu' }, [profile, directives])
       ], [
         h('button', { class: 'btn btn--ghost advisor-menu__fire', onclick: function () { act.fireAdvisor(a.id); } }, T('adv.fire')),
@@ -821,7 +796,7 @@
       var decks = Sel.decks(st);
       var slots = Sel.slots(st);
 
-      /* Three deck tiles. Clicking one draws straight into a free slot.
+      /* Clicking a deck draws straight into a free slot.
          In the ordinary difficulties that is a random draw (the tile IS the
          draw); sandbox keeps the picker, so there the tile still opens the list. */
       var tiles = h('div', { class: 'decks' });
@@ -853,19 +828,14 @@
       var slotRow = h('div', { class: 'slots' });
       slots.forEach(function (sl) {
         if (sl.empty) {
-          /* `slot--empty` is the existing style for an unfilled slot (dashed
-             inner rule, dim border); only the label is new. */
-          slotRow.appendChild(h('div', { class: 'slot slot--empty' }, [
-            h('div', { class: 'slot__deck' }, T('deck.slot', { n: sl.index + 1 })),
-            h('div', { class: 'slot__ph' }, T('deck.empty'))
-          ]));
+          slotRow.appendChild(h('div', { class: 'slot slot--empty', 'aria-hidden': 'true' }));
           return;
         }
         var card = sl.card;
         var c = h('div', { class: 'slot slot--full card--' + card.deck });
         c.appendChild(h('div', { class: 'slot__deck' }, T('az.deck.' + card.deck).toUpperCase()));
         c.appendChild(h('div', { class: 'slot__n' }, Core.L(card.name)));
-        c.appendChild(h('div', { class: 'slot__t' }, Core.L(card.text)));
+        c.appendChild(h('div', { class: 'slot__t', tabindex: 0, title: Core.L(card.text) }, Core.L(card.text)));
         var cost = h('div', { class: 'slot__cost' });
         cost.appendChild(h('span', {}, T('az.cost.ap', { n: (card.cost || {}).ap || 0 })));
         if ((card.cost || {}).funds) cost.appendChild(h('span', {}, Core.fmt(card.cost.funds) + ' K£'));
@@ -887,67 +857,17 @@
       if (!slotRow.childNodes.length) slotRow.appendChild(h('div', { class: 'empty' },
         '手牌为空。选择上方牌堆抽取本回合可用的行动。'));
 
-      return h('div', { class: 'col' }, [
+      return h('div', { class: 'col' + (slots.length > 4 ? ' has-wide-hand' : '') }, [
         frame('', [
           banner(T('az.title'), T('deck.slots', { a: st.hand.length, b: st.handLimit })),
-          h('div', { style: { padding: '9px 11px' } }, [
+          h('div', { class: 'action-table' }, [
             tiles,
             h('div', { class: 'divider' }, icon('star', 11)),
             slotRow
           ])
         ]),
-        advisorRow(st, act),
-        briefingPanel(st)
+        advisorRow(st, act)
       ]);
-    }
-
-    function briefingPanel(st) {
-      var ec = Sel.economy(st), cr = Sel.crisis(st), fac = Sel.factions(st);
-      var alerts = [];
-      /* The coup thresholds differ before and after Bloody Christmas, so the two
-         periods are separate ladders. There is no line here announcing the
-         Rapallo deadline: the date is already on the calendar, and a permanent
-         "the attack comes on 24 December" chip told the player nothing they
-         could act on. */
-      if (!st.flags.natale_done) {
-        if (cr.coup >= 75) alerts.push(['bad', T('br.coup.75', { n: Math.round(cr.coup) })]);
-        else if (cr.coup >= 40) alerts.push(['warn', T('br.coup.40', { n: Math.round(cr.coup) })]);
-      } else {
-        if (cr.coup >= 70) alerts.push(['bad', T('br.coup.70', { n: Math.round(cr.coup) })]);
-        if (cr.squadre >= 55) alerts.push(['bad', T('br.squadre', { n: Math.round(cr.squadre) })]);
-      }
-      if (cr.violence >= 55) alerts.push(['bad', T('br.violence', { n: Math.round(cr.violence) })]);
-      if (ec.unemployment >= 26) alerts.push(['warn', T('br.unemployment', { n: ec.unemployment.toFixed(1) })]);
-      if (ec.traffic < 26) alerts.push(['warn', T('br.traffic', { n: ec.traffic.toFixed(1) })]);
-      if (ec.net < 0) alerts.push(['warn', T('br.deficit', { n: Core.signed(ec.net, 1) })]);
-      if (ec.inflation > 22) alerts.push(['warn', T('br.inflation', { n: ec.inflation.toFixed(1) })]);
-      if (fac.dissent > 35) alerts.push(['warn', T('br.dissent', { a: fac.dissent.toFixed(0), b: fac.unity.toFixed(0) })]);
-      if (cr.milizia < 500 && !st.flags.natale_done) alerts.push(['bad', T('br.milizia', { n: Core.fmt(cr.milizia) })]);
-      /* The journals line is gone too: "进行中的日志：事业的第一年" restated what the
-         diary panel already shows, and it pushed a real warning off the six-line
-         budget whenever two logs were running. */
-      if (!alerts.length) alerts.push(['ok', T('br.calm')]);
-
-      var grid = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '8px' } });
-      [[T('br.trafficShort'), ec.traffic.toFixed(1), T('br.target') + ' ' + ec.trafficTarget.toFixed(1), '#EBD07A'],
-       [T('br.unempShort'), ec.unemployment.toFixed(1) + '%', T('eco.infl') + ' ' + ec.inflation.toFixed(1) + '%', '#E8A9A2'],
-       [T('br.net'), Core.signed(ec.net, 1), T('eco.debt') + ' ' + Core.fmt(ec.debt), ec.net >= 0 ? '#B9D69B' : '#E8A9A2'],
-       [T('bar.crisi'), String(Math.round(Math.min(100, cr.coup))), cr.milestoneDefs.length ? T('br.next') + ' ' + (cr.milestoneDefs.filter(function (m) { return cr.milestones.indexOf(m.id) < 0; })[0] || {}).at : '', cr.coup > 60 ? '#E8A9A2' : '#B9D69B']
-      ].forEach(function (c) {
-        grid.appendChild(h('div', { class: 'pick', style: { marginBottom: '0' } }, [
-          h('div', { class: 'pick__n', style: { fontSize: '21px', color: c[3] } }, String(c[1])),
-          h('div', { class: 'pick__d' }, c[0] + (c[2] ? ' · ' + c[2] : ''))
-        ]));
-      });
-      var body = h('div', { style: { padding: '9px 11px' } }, [grid]);
-      alerts.slice(0, 6).forEach(function (a) {
-        body.appendChild(h('div', { class: 'row', style: { gap: '8px', padding: '3px 0', alignItems: 'flex-start', marginTop: '4px' } }, [
-          h('span', { class: 'chip chip--' + (a[0] === 'bad' ? 'bad' : a[0] === 'warn' ? 'warn' : a[0] === 'info' ? 'info' : 'ok'), style: { flex: 'none', marginTop: '2px' } },
-            T(a[0] === 'bad' ? 'br.tag.bad' : a[0] === 'warn' ? 'br.tag.warn' : a[0] === 'info' ? 'br.tag.info' : 'br.tag.ok')),
-          h('span', { class: 'small', style: { color: 'rgba(233,220,188,.84)' } }, a[1])
-        ]));
-      });
-      return frame('', [banner(T('rep.title'), T('rep.sub')), body]);
     }
 
     /* The option's second line: its subtitle in the active language.
@@ -1102,48 +1022,10 @@
       ]);
     }
 
-    /* ---- Arengo: the Charter's two councils ----------------------------------
-       Deliberately thin. The seat arcs, the apportionment figures and the
-       chamber captions all live in src/ui/arengo.ts, which is a normal ES module
-       and can therefore import the dependency-free d3-parliament chart directly.
-       This legacy IIFE cannot import anything, so it only finds the node and
-       hands it over through the `Fiume.Arengo` global.
-       The 1921 general election (Sel.parliament / state.assembly) is untouched —
-       it simply no longer has a tab of its own. */
-    /* ---- Arengo -------------------------------------------------------------
-       Two halves. The upper half is the Regency's own machinery — the seven
-       Rectors and the party-relations panel — which used to live on this tab and
-       must not be lost with the chart. The lower half is the Charter's two
-       councils, drawn by src/ui/arengo.ts.
-       The seat arcs and the apportionment figures live in that ES module because
-       this legacy IIFE cannot import anything; it hands the node over through the
-       `Fiume.Arengo` global. The 1921 general election (state.assembly) is
-       untouched — it simply no longer has a tab of its own. */
+    /* GameScreen places the cabinet above the relations plate and the
+       Charter's councils in the centre column. */
     function tabArengo(st) {
-      var ret = Sel.rettori(st);
       var col = h('div', { class: 'col' });
-
-      /* ---- the seven Rectors ---- */
-      var cb = h('div', { style: { padding: '9px 11px' } });
-      ret.forEach(function (m) {
-        cb.appendChild(h('div', { class: 'adv' }, [
-          avatar(HOLDER_AVATAR[m.id], (m.holder || m.zh).slice(0, 1), 'adv__av'),
-          h('div', { class: 'adv__b' }, [
-            h('div', { class: 'adv__n' }, Core.L(m)),
-            h('div', { class: 'adv__x' }, m.holder ? (T('cab.holder') + m.holder) : T('cab.power') + ' ' + (m.power * 100).toFixed(0) + '%'),
-            h('div', { class: 'adv__m' }, [
-              h('span', { class: 'chip' + (m.mine ? ' chip--gold' : '') }, [h('span', { class: 'swatch', style: { background: m.color } }), Core.L({ zh: m.ownerZh, it: m.ownerIt })]),
-              h('span', { class: 'chip' }, T('cab.weight') + ' ' + (m.power * 100).toFixed(0) + '%')
-            ])
-          ])
-        ]));
-      });
-      cb.appendChild(h('div', { class: 'tiny dim2' },
-        T('cab.coalition') + st.coalition.members.map(function (m) { return W.PARTY_BY_ID[m] ? Core.L(W.PARTY_BY_ID[m]) : m; }).join(' + ') +
-        ' · ' + T('cab.cohesion') + ' ' + st.coalition.cohesion.toFixed(0)));
-      col.appendChild(frame('', [banner(T('gab.title'), T('gab.sub')), cb]));
-
-      /* ---- party relations ---- */
       col.appendChild(relationsPanel(st));
 
       /* ---- the Charter's two councils ---- */
@@ -1157,11 +1039,10 @@
       }
       var mount = h('div', { class: 'arengo-mount' });
       col.appendChild(mount);
-      /* Render after the node is in the document so the SVG can measure itself. */
-      (window.requestAnimationFrame || function (f) { f(); })(function () {
-        try { api.Arengo.render(mount, st); }
-        catch (e) { mount.appendChild(h('div', { class: 'tiny dim' }, T('ar.err.render', { m: (e && e.message) || '' }))); }
-      });
+      /* The SVG has a fixed viewBox. Populate this detached node before
+         legacyToReact copies it, or the live page gets an empty mount. */
+      try { api.Arengo.render(mount, st); }
+      catch (e) { mount.appendChild(h('div', { class: 'tiny dim' }, T('ar.err.render', { m: (e && e.message) || '' }))); }
       return col;
     }
 
@@ -1409,302 +1290,13 @@
        it is the list, and strings and register rows both dispatch the same
        `setLawFocus`.
        ============================================================ */
-    /* ============================================================
-       La lira del Carnaro — the statute book as one instrument
-       A wide kithara on a 660×560 grid: eleven strings spaced far enough to
-       read, a sunburst behind them, and a narrow register beside it. The
-       drawing is one image for assistive tech; the register is the list.
-       ============================================================ */
-    var LIRA = {
-      bottom: 400, firstX: 226, pitch: 18, gap: 14,
-      viewBox: '92 78 476 446',
-      chapters: [
-        { roman: 'I', name: 'leg.chapterCivic', ids: ['elettorale', 'cittadinanza', 'lingua', 'stampa', 'scuola'] },
-        { roman: 'II', name: 'leg.chapterLabour', ids: ['orario', 'lavoro'] },
-        { roman: 'III', name: 'leg.chapterState', ids: ['ordine', 'portofranco', 'dogana', 'fisco'] }
-      ]
-    };
-
-    /* String x positions: one pitch inside a register, pitch + gap across a
-       seam, so the three chapters read as three groups under the yoke. */
-    function liraStrings() {
-      var out = [], x = LIRA.firstX, prev = -1;
-      LIRA.chapters.forEach(function (chapter, ci) {
-        chapter.ids.forEach(function (id) {
-          if (prev !== -1) x += LIRA.pitch + (ci !== prev ? LIRA.gap : 0);
-          out.push({ id: id, x: x, chapter: ci });
-          prev = ci;
-        });
-      });
-      return out;
-    }
-
-    /* The yoke's underside at x — the quadratic the strings hang from. */
-    function liraYokeY(x) {
-      var t = (x - 150) / 360;
-      return 170 - 44 * t * (1 - t);
-    }
-
-    function liraChapterOf(id) {
-      var roman = '';
-      LIRA.chapters.forEach(function (c) { if (c.ids.indexOf(id) >= 0) roman = c.roman; });
-      return roman;
-    }
-
-    /* The instrument, its nameplate, and the register that reads it out. */
-    function lawLira(laws, focused, charter, act) {
-      var byId = {}, indexOf = {};
-      laws.forEach(function (L, i) { byId[L.id] = L; indexOf[L.id] = i; });
-
-      var plateNum = h('span', { class: 'lira__pnum' });
-      var plateChapter = h('span', { class: 'lira__pchap' });
-      var plateName = h('strong', { class: 'lira__pname' });
-      var plateLevel = h('span', { class: 'lira__plevel' });
-      var plate = h('figcaption', { class: 'lira__plate' },
-        [plateNum, plateChapter, plateName, plateLevel]);
-      var stringEls = {};
-
-      function paint(id) {
-        var L = byId[id]; if (!L) return;
-        plateNum.textContent = String((indexOf[id] || 0) + 1).padStart(2, '0');
-        plateChapter.textContent = liraChapterOf(id);
-        plateName.textContent = Core.L(L);
-        plateLevel.textContent = L.level + ' / ' + L.max + ' · ' +
-          Core.L({ zh: L.label, it: L.labelIt });
-      }
-      function clearHover() {
-        Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-hover'); });
-        Object.keys(stringEls).forEach(function (k) { stringEls[k].classList.remove('is-hover'); });
-      }
-      function hover(id) {
-        paint(id);
-        Object.keys(rows).forEach(function (k) { rows[k].classList.toggle('is-hover', k === id); });
-        Object.keys(stringEls).forEach(function (k) { stringEls[k].classList.toggle('is-hover', k === id); });
-      }
-      function select(id) {
-        act.setLawFocus(id);
-        requestAnimationFrame(function () {
-          var panel = document.getElementById('law-dossier');
-          if (panel) panel.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-            block: 'nearest'
-          });
-        });
-      }
-
-      var drawing = Core.svg('svg', {
-        viewBox: LIRA.viewBox, class: 'lira__drawing', role: 'img',
-        'aria-label': T('leg.lira.aria'), focusable: 'false'
-      });
-      var title = Core.svg('title');
-      title.textContent = T('leg.lira.aria');
-      drawing.appendChild(title);
-      function add(tag, attrs) { drawing.appendChild(Core.svg(tag, attrs)); }
-      function label(x, y, str, cls) {
-        drawing.appendChild(Core.svgText(x, y, str, { class: cls, 'text-anchor': 'middle' }));
-      }
-
-      /* A rising sun across the whole plate, its centre on the soundbox: the
-         fine radial texture that makes the figure read as an engraving. */
-      for (var ray = 0; ray <= 60; ray++) {
-        var angle = (180 + ray * 3) * Math.PI / 180;
-        add('line', {
-          class: 'lira__sun',
-          x1: 330 + Math.cos(angle) * 8, y1: LIRA.bottom + Math.sin(angle) * 8,
-          x2: 330 + Math.cos(angle) * 320, y2: LIRA.bottom + Math.sin(angle) * 320
-        });
-      }
-
-      /* Frame: a narrow stepped box, two horns splaying outward to a wide yoke,
-         and a fan of strings between them — a lyre opens upward, never inward. */
-      /* Two tapered horns, generated so the taper follows the curve. The box's
-         top edge is the arm's footprint; the tips meet the yoke. */
-      function armPoints() {
-        var N = 26, out = [], inn = [];
-        for (var i = 0; i <= N; i++) {
-          var t = i / N, u = 1 - t;
-          var cx = u * u * 204 + 2 * t * u * 186 + t * t * 150;
-          var cy = u * u * 400 + 2 * t * u * 290 + t * t * 162;
-          var dx = 2 * u * (116 - 204) + 2 * t * (150 - 122);
-          var dy = 2 * u * (290 - 400) + 2 * t * (162 - 290);
-          var len = Math.sqrt(dx * dx + dy * dy) || 1;
-          var nx = -dy / len, ny = dx / len;
-          var w = (30 - 18 * t) / 2;
-          out.push([cx + nx * w, cy + ny * w]);
-          inn.push([cx - nx * w, cy - ny * w]);
-        }
-        return { out: out, inn: inn };
-      }
-      function polyline(pts, close) {
-        return 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L') + (close ? 'Z' : '');
-      }
-      function between(a, b, frac) {
-        return a.map(function (p, i) { return [p[0] + (b[i][0] - p[0]) * frac, p[1] + (b[i][1] - p[1]) * frac]; });
-      }
-      var armL = armPoints();
-      var armR = {
-        out: armL.out.map(function (p) { return [660 - p[0], p[1]]; }),
-        inn: armL.inn.map(function (p) { return [660 - p[0], p[1]]; })
-      };
-      [armL, armR].forEach(function (a) {
-        add('path', { class: 'lira__arm', d: polyline(a.out.concat(a.inn.slice().reverse()), true) });
-        add('path', { class: 'lira__flute', d: polyline(between(a.out, a.inn, .34), false) });
-        add('path', { class: 'lira__flute', d: polyline(between(a.out, a.inn, .68), false) });
-        add('path', { class: 'lira__edge', d: polyline(a.out, false) });
-      });
-      add('path', { class: 'lira__yoke', d: 'M156 140H504V162H156Z' });
-      add('line', { class: 'lira__yoke-line', x1: 164, y1: 149, x2: 496, y2: 149 });
-      for (var fin = 0; fin <= 6; fin++) {
-        var finAngle = (-90 + (fin - 3) * 13) * Math.PI / 180;
-        add('line', {
-          class: 'lira__crown', x1: 330, y1: 132,
-          x2: 330 + Math.cos(finAngle) * 26, y2: 132 + Math.sin(finAngle) * 26
-        });
-      }
-      add('path', { class: 'lira__stud', d: 'M330 96l5 5-5 5-5-5z' });
-      add('circle', { class: 'lira__bind', cx: 156, cy: 159, r: 6 });
-      add('circle', { class: 'lira__bind', cx: 504, cy: 159, r: 6 });
-      add('circle', { class: 'lira__bind', cx: 156, cy: 159, r: 2 });
-      add('circle', { class: 'lira__bind', cx: 504, cy: 159, r: 2 });
-      add('path', { class: 'lira__body', d: 'M188 400H472L464 466Q330 484 196 466Z' });
-      add('path', { class: 'lira__inner', d: 'M197 409H463L456 458Q330 475 204 458Z' });
-      add('line', { class: 'lira__bridge', x1: 196, y1: 400, x2: 464, y2: 400 });
-      add('rect', { class: 'lira__cartouche', x: 264, y: 426, width: 132, height: 20 });
-      label(330, 440, 'LEX · ORDO · LIBERTAS', 'lira__motto');
-      add('rect', { class: 'lira__plinth', x: 182, y: 478, width: 296, height: 8 });
-      add('rect', { class: 'lira__plinth', x: 206, y: 486, width: 248, height: 5 });
-
-      liraStrings().forEach(function (s) {
-        var L = byId[s.id]; if (!L) return;
-        var on = focused.id === L.id;
-        /* The frame flares; the strings themselves stay vertical — a lyre,
-           not a fan. */
-        var bx = s.x;
-        var tx = bx;
-        var top = liraYokeY(tx);
-        var bands = LIRA.bottom - top;
-        var share = Math.max(0, Math.min(1, L.level / (L.max || 1)));
-        var lit = share * bands;
-        var ratio = bands ? lit / bands : 0;
-        var fx = bx + (tx - bx) * ratio;
-        var fy = LIRA.bottom - lit;
-        var full = L.level >= L.max;
-        var g = Core.svg('g', { class: 'lira__string' + (on ? ' is-on' : ''), 'data-law': L.id });
-        g.appendChild(Core.svg('line', { class: 'lira__glow', x1: tx, y1: top, x2: bx, y2: LIRA.bottom }));
-        g.appendChild(Core.svg('line', { class: 'lira__wire', x1: tx, y1: top, x2: bx, y2: LIRA.bottom }));
-        for (var k = 1; k < L.max; k++) {
-          var f = k / L.max;
-          var ty = LIRA.bottom - f * bands;
-          var txk = bx + (tx - bx) * f;
-          g.appendChild(Core.svg('line', { class: 'lira__tick', x1: txk - 2.6, y1: ty, x2: txk + 2.6, y2: ty }));
-        }
-        if (lit > 0) {
-          g.appendChild(Core.svg('line', {
-            class: 'lira__charge' + (full ? ' is-full' : ''),
-            x1: bx, y1: LIRA.bottom, x2: fx, y2: fy
-          }));
-          g.appendChild(Core.svg('line', {
-            class: 'lira__fill' + (full ? ' is-full' : ''),
-            x1: bx, y1: LIRA.bottom, x2: fx, y2: fy
-          }));
-        }
-        g.appendChild(Core.svg('path', {
-          class: 'lira__bead' + (full ? ' is-full' : ''),
-          d: 'M' + fx + ' ' + (fy - 3.6) + 'l3.2 3.2-3.2 3.2-3.2-3.2z'
-        }));
-        g.appendChild(Core.svg('circle', { class: 'lira__pin', cx: bx, cy: 401, r: 2.1 }));
-        g.appendChild(Core.svg('circle', { class: 'lira__pin', cx: tx, cy: top - 1, r: 2.4 }));
-        stringEls[L.id] = g;
-        g.appendChild(Core.svg('rect', {
-          class: 'lira__hit', x: s.x - 9, y: 140, width: 18, height: 300,
-          'data-law': L.id, title: Core.L(L) + ' · ' + L.level + '/' + L.max,
-          onclick: function () { select(L.id); },
-          onmouseenter: function () { hover(L.id); },
-          onmouseleave: function () { clearHover(); paint(focused.id); }
-        }));
-        drawing.appendChild(g);
-      });
-
-      /* The register: eleven rows, three chapters, the narrow index. */
-      var rows = {};
-      var rowEls = [];
-      var register = h('div', { class: 'law-register' });
-      register.appendChild(h('div', { class: 'law-register__head' }, [
-        h('span', { class: 'law-register__eyebrow' }, T('leg.register')),
-        h('span', { class: 'law-register__hint' }, T('leg.register.hint'))
-      ]));
-      LIRA.chapters.forEach(function (chapter) {
-        var group = h('div', { class: 'law-register__group' });
-        group.appendChild(h('div', { class: 'law-register__ghead' }, [
-          h('span', { class: 'law-register__roman' }, chapter.roman),
-          h('span', { class: 'law-register__gname' }, T(chapter.name)),
-          h('span', { class: 'law-register__gcount' },
-            String(chapter.ids.length).padStart(2, '0') + ' / ' + String(laws.length).padStart(2, '0'))
-        ]));
-        chapter.ids.forEach(function (id) {
-          var L = byId[id]; if (!L) return;
-          var on = focused.id === L.id;
-          var met = L.charterTarget != null && charter.programmed && L.level >= L.charterTarget;
-          var pips = h('span', { class: 'lira-row__pips', 'aria-hidden': 'true' });
-          for (var k = 0; k < L.max; k++) {
-            pips.appendChild(h('i', { class: 'lira-row__pip' + (k < L.level ? ' is-on' : '') }));
-          }
-          var goal = L.charterTarget != null
-            ? h('span', {
-              class: 'lira-row__goal' + (met ? ' is-met' : ''),
-              title: charter.programmed ? T('leg.charterTarget', { n: L.charterTarget }) : T('leg.awaitProgram')
-            }, charter.programmed ? '◆' + L.charterTarget : '◇')
-            : h('span', { class: 'lira-row__goal is-free', title: T('leg.independent') }, '·');
-          var row = h('button', {
-            class: 'lira-row' + (on ? ' is-on' : ''), type: 'button',
-            'data-law': L.id, 'aria-pressed': on ? 'true' : 'false', 'aria-controls': 'law-dossier',
-            onclick: function () { select(L.id); },
-            onmouseenter: function () { hover(L.id); },
-            onmouseleave: clearHover,
-            onkeydown: function (event) {
-              var n = rowEls.indexOf(event.currentTarget), target = null;
-              if (event.key === 'ArrowDown') target = rowEls[(n + 1) % rowEls.length];
-              else if (event.key === 'ArrowUp') target = rowEls[(n - 1 + rowEls.length) % rowEls.length];
-              else if (event.key === 'Home') target = rowEls[0];
-              else if (event.key === 'End') target = rowEls[rowEls.length - 1];
-              if (!target) return;
-              event.preventDefault();
-              target.focus();
-            }
-          }, [
-            h('span', { class: 'lira-row__num' }, String(indexOf[L.id] + 1).padStart(2, '0')),
-            h('span', { class: 'lira-row__name' }, Core.L(L)),
-            goal,
-            pips,
-            h('span', { class: 'lira-row__level' }, L.level + '/' + L.max)
-          ]);
-          rows[L.id] = row; rowEls.push(row);
-          group.appendChild(row);
-        });
-        register.appendChild(group);
-      });
-
-      paint(focused.id);
-      var figure = h('figure', { class: 'lira' }, [drawing, plate]);
-      return h('section', { class: 'lira-stage', 'aria-label': T('leg.lira') }, [
-        h('div', { class: 'lira-stage__head' }, [
-          h('div', {}, [
-            h('h3', { class: 'lira-stage__title' }, T('leg.lira')),
-            h('p', { class: 'lira-stage__sub' }, T('leg.lira.sub'))
-          ]),
-          h('span', { class: 'lira-stage__hint' }, T('leg.lira.hint'))
-        ]),
-        h('div', { class: 'lira-stage__body' }, [figure, register])
-      ]);
-    }
-
     /* The Charter's implementation programme, as a narrow frieze above the
        instrument. Its requirement chips still jump the dossier to a law. */
     function charterFrieze(charter, act) {
       var el = h('section', { class: 'law-frieze', 'aria-label': T('leg.charter') });
       el.appendChild(h('div', { class: 'law-frieze__head' }, [
         h('div', {}, [
-          h('span', { class: 'law-frieze__eyebrow' }, 'DE AMBRIS · CARTA DEL CARNARO'),
+          h('span', { class: 'law-frieze__eyebrow' }, T('leg.charterAuthor')),
           h('h2', {}, T('leg.charter')),
           h('p', {}, T('leg.charterIntro'))
         ]),
@@ -1797,32 +1389,6 @@
           T('leg.toActions') + ' →')
       ]));
       return dossier;
-    }
-
-    function tabLeggi(st, ui, act) {
-      var laws = Sel.laws(st);
-      var charter = Sel.charter(st);
-      var focused = laws.filter(function (L) { return L.id === ui.lawFocus; })[0] || laws[0];
-      var advanced = laws.filter(function (L) { return L.level > 0; }).length;
-      var complete = laws.filter(function (L) { return L.level === L.max; }).length;
-      var b = h('div', { class: 'laws-atlas' });
-      b.appendChild(h('div', { class: 'laws-atlas__intro' }, [
-        h('div', {}, [
-          h('div', { class: 'laws-atlas__eyebrow' }, T('leg.atlas')),
-          h('p', {}, T('leg.intro'))
-        ]),
-        h('div', { class: 'laws-atlas__stats' }, [
-          h('div', {}, [h('strong', {}, String(laws.length)), h('span', {}, T('leg.laws'))]),
-          h('div', {}, [h('strong', {}, String(advanced)), h('span', {}, T('leg.advanced'))]),
-          h('div', {}, [h('strong', {}, String(complete)), h('span', {}, T('leg.complete'))])
-        ])
-      ]));
-      /* The Charter's programme first, then the instrument that carries the
-         statute book, then the file on the law the instrument points at. */
-      b.appendChild(charterFrieze(charter, act));
-      b.appendChild(lawLira(laws, focused, charter, act));
-      b.appendChild(lawDossier(focused, act, charter.programmed, laws.indexOf(focused) + 1));
-      return h('div', { class: 'col' }, [frame('', [banner(T('leg.title'), T('leg.sub')), b])]);
     }
 
     /* A curved glass vessel in a turned brass frame. Fill by chamber area so
@@ -2105,6 +1671,11 @@
     V.timelinePanel = timelinePanel;
     V.registroPanel = registroPanel;
     V.diariPanel = diariPanel;
+    /* The laws screen is a React component now (it hosts the imported harp
+       panel); these two blocks keep their single implementation here and are
+       handed to it as elements. */
+    V.charterFrieze = charterFrieze;
+    V.lawDossier = lawDossier;
 
     /* ============================================================
        导航与报尾
@@ -2182,7 +1753,10 @@
       else if (ui.tab === 'azioni') center.appendChild(tabAzioni(st, act));
       else if (ui.tab === 'arengo') center.appendChild(tabArengo(st));
       else if (ui.tab === 'diplomazia') center.appendChild(tabDiplomazia(st, act));
-      else if (ui.tab === 'leggi') center.appendChild(tabLeggi(st, ui, act));
+      /* The laws screen is a React component (components/LawScreen.tsx) because
+         it hosts the imported Art Deco harp panel; this column stays empty and
+         GameScreen renders the screen in its place. */
+      else if (ui.tab === 'leggi') center.appendChild(h('div', { class: 'col' }));
       else if (ui.tab === 'crisi') center.appendChild(tabCrisi(st));
       else center.appendChild(tabPopolazione(st));
       board.appendChild(center);
@@ -2427,7 +2001,8 @@
       if (!vm) return null;
       var deckName = T('az.deck.' + vm.deck).toUpperCase();
       var bd = h('div', {});
-      bd.appendChild(h('div', { class: 'modal__body', style: { fontStyle: 'italic', fontSize: '14.5px' } }, Core.L(vm.text)));
+      bd.appendChild(h('div', { class: 'modal__body', style: { fontStyle: 'italic', fontSize: '14.5px' } },
+        [storyPortrait(vm.id), Core.L(vm.text)]));
 
       var cost = [];
       if (vm.cost.ap) cost.push('AP ' + vm.cost.ap);
@@ -2441,6 +2016,7 @@
           class: 'opt opt--card', disabled: !o.enabled,
           onclick: function () { act.resolveCardOption(o.id); }
         }, [
+          storyPortrait(vm.id + '.' + o.id),
           h('div', { class: 'opt__h' }, [
             h('span', { class: 'opt__n' }, Core.L(o.text)),
             optionLine(o) ? h('span', { class: 'opt__i' }, optionLine(o)) : null
@@ -2530,6 +2106,8 @@
       var narrative = h('div', { class: 'event-sheet__narrative' });
       var body = h('div', { class: 'modal__body' });
       body.innerHTML = Core.L(vm.body).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
+      var portrait = storyPortrait(vm.id);
+      if (portrait) body.prepend(portrait);
       narrative.appendChild(body);
       /* A counted result, when the event carries one: a heading, a line, then
          the chamber (when the count seats one) and the tally in rows, so a

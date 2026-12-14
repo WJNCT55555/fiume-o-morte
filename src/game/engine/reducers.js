@@ -287,36 +287,44 @@
     Eng.advisorCooldown = function (state) {
       return Math.max(0, state.advisors.cooldown - (state.monthIndex - state.advisors.lastAction));
     };
-    Eng.canUseAdvisor = function (state, advisor, option) {
-      function refused(zh, it) { return { ok: false, reason: { zh: zh, it: it } }; }
-      if (!advisor || state.advisors.active.indexOf(advisor.id) < 0) {
-        return refused('顾问尚未在任。', 'Il consigliere non è in carica.');
-      }
-      if (!option || advisor.actions.indexOf(option) < 0) {
-        return refused('请选择一项顾问行动。', 'Scegliere una direttiva.');
-      }
-      if (state.ending || state.currentEvent || state.pendingCard) {
-        return refused('请先处理当前待决事项。', 'Risolvere prima la decisione in sospeso.');
-      }
-      if (state.ap < 1) return refused('行动力不足，需要 1 AP。', 'Servono 1 PA.');
+    // A council-wide delay need not hide a personal or directive-specific restriction.
+    Eng.advisorLimits = function (state, advisor) {
       var cooldown = Eng.advisorCooldown(state);
-      if (cooldown > 0) {
-        return refused('顾问团共享冷却，还需 ' + cooldown / 2 + ' 个月。',
-          'Raffreddamento condiviso: ancora ' + cooldown / 2 + ' mesi.');
-      }
-      if (advisor.faction && state.factions[advisor.faction] && state.factions[advisor.faction].dis > 70) {
-        return refused('该派系异议过高，顾问拒绝行动。', 'Il consigliere rifiuta: dissenso di corrente troppo alto.');
-      }
-      if (option.require && !option.require(state)) {
-        return { ok: false, reason: option.requireText || { zh: '条件不满足。', it: 'Condizioni non soddisfatte.' } };
-      }
-      return { ok: true, reason: null };
+      var faction = advisor.faction && state.factions[advisor.faction];
+      return {
+        pending: state.ending || state.currentEvent || state.pendingCard
+          ? { zh: '请先处理当前待决事项。', it: 'Risolvere prima la decisione in sospeso.' } : null,
+        ap: state.ap < 1 ? { zh: '行动点不足，执行指令需要 1 点。', it: 'Serve 1 PA per impartire una direttiva.' } : null,
+        cooldown: cooldown > 0 ? { zh: '顾问团共享冷却，还需 ' + cooldown + ' 回合。',
+          it: 'Attesa condivisa: ' + cooldown + (cooldown === 1 ? ' turno.' : ' turni.') } : null,
+        dissent: faction && faction.dis > 70 ? { zh: '派系异议超过 70，降至 70 或以下后才可执行指令。',
+          it: 'Il dissenso supera 70. Ridurlo a 70 o meno per impartire direttive.' } : null
+      };
     };
-    Eng.advisorOptions = function (state, advisor) {
+
+    function advisorAvailability(state, advisor, option, limits) {
+      var inactive = state.advisors.active.indexOf(advisor.id) < 0;
+      var restriction = option.require && !option.require(state)
+        ? option.requireText || { zh: '条件不满足。', it: 'Condizioni non soddisfatte.' } : null;
+      var reason = inactive ? { zh: '顾问尚未在任。', it: 'Il consigliere non è in carica.' }
+        : limits.pending || limits.ap || limits.cooldown || limits.dissent || restriction;
+      return { ok: !reason, reason: reason, restriction: restriction };
+    }
+
+    Eng.canUseAdvisor = function (state, advisor, option) {
+      if (!advisor) return { ok: false, reason: { zh: '顾问尚未在任。', it: 'Il consigliere non è in carica.' } };
+      if (!option || advisor.actions.indexOf(option) < 0) {
+        return { ok: false, reason: { zh: '请选择一项顾问行动。', it: 'Scegliere una direttiva.' } };
+      }
+      return advisorAvailability(state, advisor, option, Eng.advisorLimits(state, advisor));
+    };
+
+    Eng.advisorOptions = function (state, advisor, limits) {
+      limits = limits || Eng.advisorLimits(state, advisor);
       return advisor.actions.map(function (option) {
-        var available = Eng.canUseAdvisor(state, advisor, option);
+        var available = advisorAvailability(state, advisor, option, limits);
         return { id: option.id, text: option.text, subtitle: option.subtitle,
-          enabled: available.ok, reason: available.reason };
+          enabled: available.ok, reason: available.reason, restriction: available.restriction };
       });
     };
 
@@ -630,7 +638,7 @@
           var dc = CARD_BY_ID[action.cardId];
           if (!dc) { result.toast = { kind: 'warn', text: 'No such card' }; break; }
           if (next.hand.length >= next.handLimit) {
-            result.toast = { kind: 'warn', text: Core.L({ zh: '预留处已满', it: 'Slot esauriti' }) };
+            result.toast = { kind: 'warn', text: Core.L({ zh: '手牌已满', it: 'Mano piena' }) };
             break;
           }
           if (next.hand.indexOf(dc.id) >= 0) break;
@@ -648,7 +656,7 @@
            rng, so a run stays reproducible from its seed. */
         case 'DRAW_RANDOM': {
           if (next.hand.length >= next.handLimit) {
-            result.toast = { kind: 'warn', text: Core.L({ zh: '预留处已满', it: 'Slot esauriti' }) };
+            result.toast = { kind: 'warn', text: Core.L({ zh: '手牌已满', it: 'Mano piena' }) };
             break;
           }
           var pool = Eng.drawableIn(next, action.deck);

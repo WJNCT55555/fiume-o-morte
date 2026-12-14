@@ -48,7 +48,7 @@
        displayed abbreviation and the Italian name change. */
     { id: 'ANI', zh: '意大利国民委员会', it: 'Consiglio Nazionale Italiano di Fiume', short: 'CNI', order: 5, color: '#80580d',
       camp: 'annessione', emblem: 'img/Party/Emblem_Consiglio nazionale italiano di Fiume.png',
-      leader: { zh: '乔瓦尼·朱里亚蒂', it: 'Giovanni Giuriati' },
+      leader: { zh: '乔瓦尼·朱里亚蒂', it: 'Giovanni Giuriati', portrait: 'img/Portrait/Portrait_giovanni_giuriati.png' },
       blurb: '意大利裔资产阶级体面绅士们常自诩为守卫“文明防线”的最前沿哨兵。怀着对斯拉夫化浪潮的刻骨恐惧与对祖国怀抱的病态渴望，他们亲手把狂野诗人迎进城门。不过他们很快就会惊恐地发现他们迎来的不仅仅是一位“解放者”，还可能是只会吞噬他们的恶龙......' },
   ];
   W.PARTY_BY_ID = {};

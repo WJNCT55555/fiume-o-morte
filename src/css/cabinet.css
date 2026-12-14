@@ -1,0 +1,161 @@
+/* All breakpoints use the space inside the ordinary centre column. */
+.regency {
+  width: 100%; min-width: 0;
+  container-type: inline-size;
+  background: #17130f;
+  border: 1px solid var(--hair);
+  font-family: var(--font-display);
+  text-align: center;
+}
+.regency__executive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10% minmax(0, 1fr);
+  align-items: center; padding: 12px 2%;
+  background: #1e1510;
+  border-top: 3px double var(--hair);
+}
+.regency__arms {
+  display: block; width: 95%; max-width: 108px; justify-self: center;
+  filter: sepia(.32) saturate(.86) brightness(.88);
+}
+.office { display: flex; align-items: center; gap: 1cqw; }
+.office--chief { flex-direction: row-reverse; }
+
+/* The window and the caption follow the painted openings in leader_frame.png. */
+.office__portrait, .minister__portrait {
+  position: relative;
+  flex: none; aspect-ratio: 1018 / 1545;
+  display: grid; place-items: center;
+}
+.office__portrait { width: clamp(104px, 15cqw, 144px); }
+.office__portrait img, .minister__portrait img {
+  position: absolute;
+  inset: 3% 4% 14%; width: 92%; height: 83%;
+  object-fit: cover; object-position: center top;
+}
+.office__portrait::after, .minister__portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/img/UI/leader_frame.png') center / contain no-repeat;
+  pointer-events: none;
+}
+.office__plate, .minister__portrait h4 {
+  position: absolute; z-index: 1; inset: 86% 10% 3%;
+  display: grid; place-items: center; line-height: 1;
+  letter-spacing: .03em; color: #f7e7c7;
+}
+.office__plate { font-size: clamp(13px, 1.8cqw, 16px); font-weight: 700; }
+.office__caption {
+  flex: 1; min-width: 0;
+  font-size: clamp(15px, 2.1cqw, 22px); line-height: 1.35;
+  letter-spacing: .02em; text-wrap: balance; color: var(--gold-pale);
+}
+.regency:lang(it) .office__caption { font-family: var(--font-body); }
+.office__caption::after {
+  content: ''; display: block; width: 48%; height: 4px;
+  margin: 9px auto 0; border-block: 1px solid var(--hair);
+}
+
+/* The double rule runs through the ministerial register like a printed heading. */
+.regency__rule {
+  display: flex; align-items: center; gap: 20px;
+  font-size: 15px; color: var(--gold-lit); letter-spacing: .18em;
+  background: #321919; border-block: 1px solid var(--hair);
+  padding: 4px 3%;
+}
+.regency__rule::before, .regency__rule::after {
+  content: ''; flex: 1; height: 4px; border-block: 1px solid var(--hair);
+}
+.regency__ministers {
+  display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px;
+  list-style: none; padding: 10px 8px; margin: 0;
+}
+.minister {
+  flex: 0 0 25%; min-width: 0; display: flex; flex-direction: column;
+  padding: 0 4px; align-items: center;
+}
+.minister + .minister { border-left: 1px solid var(--hair-soft); }
+.minister__portrait { width: min(100%, clamp(96px, 12.5cqw, 124px)); }
+.minister__portrait h4 { font-size: clamp(12px, 1.45cqw, 14px); }
+.regency:lang(it) .office__plate, .regency:lang(it) .minister__portrait h4 {
+  inset: auto 8% 3%; height: 20%; border-top: 1px solid var(--hair);
+  background: #420d0e; text-wrap: balance;
+  font: 600 clamp(11px, 1.32cqw, 14px)/1.05 var(--font-body);
+}
+.regency:lang(it) .office__plate { font-size: clamp(11px, 1.55cqw, 15px); letter-spacing: 0; }
+.regency:lang(it) .regency__rule { font-family: var(--font-body); font-style: italic; }
+.minister__portrait small {
+  position: absolute; z-index: 1; left: 6%; top: 6%; padding: 2px 5px;
+  background: #481116; color: var(--gold-pale); border: 1px solid var(--gold);
+  font: 11px/1.25 var(--font-body);
+}
+/* Gold department devices from the existing 4 by 4 sheet stand in for missing portraits. */
+.minister__seal {
+  width: 76%; aspect-ratio: 1268 / 1240; margin-bottom: 17%;
+  background: url('/img/UI/idea_slot_icons_4x4_v2.png') no-repeat;
+  background-size: 400% 400%;
+}
+.minister[data-office="economia"] .minister__seal { background-position: 100% 66.6667%; }
+.minister[data-office="lavoro"] .minister__seal { background-position: 100% 100%; }
+.minister[data-office="istruzione"] .minister__seal { background-position: 66.6667% 0; }
+.minister__name {
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+  margin: 5px 0; min-height: 2.4em; font: clamp(13px, 1.7cqw, 16px)/1.2 var(--font-body);
+  color: var(--gold-pale);
+}
+.minister__name span { color: #cebb9a; font-size: .93em; }
+.minister__separator { display: none; }
+.regency:lang(zh) .minister__name { font-size: clamp(12px, 1.65cqw, 14px); line-height: 1.4; }
+.minister__mandate {
+  width: 100%; display: flex; justify-content: center; align-items: center; gap: 7px;
+  font: 11px/1.4 var(--font-ui); color: #beaa85; white-space: nowrap;
+}
+.minister__mandate .is-mine { color: var(--gold-lit); }
+.minister__mandate i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; }
+.minister__mandate b, .regency__coalition b { color: var(--gold-lit); font-family: var(--font-mono); }
+.regency__coalition {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 18px; background: #100d09; border-top: 1px solid var(--hair);
+  color: #beaa85; font-size: 13px;
+}
+.regency__coalition strong { color: var(--gold-pale); }
+.regency__coalition span:last-child { flex: none; }
+.regency__coalition b { margin-left: 5px; font-size: 15px; }
+
+/* Centre the last three beneath the first four when the row would be cramped. */
+@container (width < 890px) {
+  .minister:nth-child(5) { border-left: 0; }
+}
+@container (660px < width < 890px) {
+  .minister__name { display: block; min-height: 0; margin: 4px 0; }
+  .minister__separator { display: inline; }
+}
+@container (min-width: 890px) {
+  .minister { flex: 1 0 0; }
+}
+@container (max-width: 660px) {
+  .regency__executive { padding-inline: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .regency__arms { display: none; }
+  .office { flex-direction: column; justify-content: flex-start; gap: 6px; }
+  .office--chief { border-left: 1px solid var(--hair); }
+  .office__portrait { width: clamp(100px, 26cqw, 118px); }
+  .office__caption { font-size: clamp(12px, 3.6cqw, 16px); }
+  .office__caption::after { margin-top: 6px; }
+  .regency__rule { font-size: 13px; }
+  .regency__coalition { padding-inline: 10px; font-size: 12px; }
+}
+@container (max-width: 450px) {
+  .regency__ministers { padding-inline: 2px; }
+  .minister { padding-inline: 2px; }
+  .minister__portrait h4 { font-size: 11px; letter-spacing: 0; }
+  .minister__name { font-size: 12px; text-wrap: balance; }
+  .minister__mandate { flex-direction: column; gap: 2px; }
+  .minister__portrait small { font-size: 10px; padding: 1px 2px; }
+}
+@container (max-width: 358px) {
+  .minister__name, .regency:lang(zh) .minister__name { font-size: 11px; }
+  .minister__portrait h4, .regency:lang(it) .minister__portrait h4 {
+    inset: auto 6% 3%; min-height: 23px; font-size: 10px; background: #420d0e;
+  }
+}

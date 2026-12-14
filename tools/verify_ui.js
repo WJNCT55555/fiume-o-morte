@@ -355,7 +355,12 @@ class CDP {
       const advisorCards=await evalJs(`(() => {
         const cards=[...document.querySelectorAll('.advslot--full')];
         const frame=document.querySelector('.advslots').closest('.frame'),r=frame.getBoundingClientRect();
-        return {cards:cards.map(card=>{
+        const slot=document.querySelector('.slot').getBoundingClientRect();
+        const aligned=[...document.querySelectorAll('.advslots > *')].every(card=>{
+          const b=card.getBoundingClientRect();
+          return Math.abs(b.width-slot.width)<1 && Math.abs(b.height-slot.height)<1;
+        });
+        return {aligned,cards:cards.map(card=>{
           const portrait=card.querySelector('.advslot__portrait'),img=portrait.querySelector('img');
           return {name:card.querySelector('.advslot__n')?.textContent,faction:card.querySelector('.advslot__f')?.textContent,
             portraitShare:portrait.getBoundingClientRect().height/card.getBoundingClientRect().height,
@@ -365,6 +370,7 @@ class CDP {
           overflow:document.documentElement.scrollWidth>innerWidth+2};
       })()`);
       console.log('顾问卡片 '+width+'px:',JSON.stringify(advisorCards.cards));
+      if(!advisorCards.aligned) problems.push('ADVISORS: '+width+'px advisor seats and deck must match hand slots');
       if(advisorCards.cards.length!==3||advisorCards.overflow||advisorCards.cards.some(c=>!c.name||!c.faction||!c.loaded||c.biography||c.clipped||c.portraitShare<.6))
         problems.push('ADVISORS: '+width+'px portrait cards must show readable names/factions, prominent images and no inline biography');
       await shot('02h-advisor-cards-'+width+'.png',advisorCards.clip);
@@ -423,17 +429,43 @@ class CDP {
       problems.push('ADVISORS: selecting a directive must execute that choice, spend 1 AP and close the menu');
     await evalJs(`document.querySelectorAll('.advslot--full')[1].click()`);
     await sleep(100);
-    const sharedCooldown=await evalJs(`(() => {const m=document.querySelector('.modal--advisor'); return [...m.querySelectorAll('.opt--advisor')].every(o=>o.disabled&&o.querySelector('.opt__lock')?.textContent.includes('3 个月'));})()`);
+    const sharedCooldown=await evalJs(`(() => {
+      const m=document.querySelector('.modal--advisor'), clock=m.querySelector('.advisor-clock');
+      return [...m.querySelectorAll('.opt--advisor')].every(o=>o.disabled) &&
+        clock?.textContent.includes('6 回合') && clock.textContent.includes('12 月上半月') &&
+        clock.querySelectorAll('.advisor-clock__steps i').length===6 && !clock.querySelector('.is-filled');
+    })()`);
     if(!sharedCooldown) problems.push('ADVISORS: cooling advisors must remain inspectable and show the shared cooldown');
     await shot('02g-advisor-cooldown.png');
     await evalJs(`document.querySelector('.advisor-menu__fire').click()`);
     await sleep(120);
     const advisorFired=await evalJs(`(() => {const s=window.Fiume.Sel.Save.load('auto');return !s.advisors.active.includes('carli')&&s.advisors.lastAction===0&&document.querySelectorAll('.advslot--empty').length===1&&!document.querySelector('.modal--advisor');})()`);
     if(!advisorFired) problems.push('ADVISORS: dismissal must free the seat without resetting cooldown');
-    await evalJs(`document.querySelector('.advslot--empty').click()`);
+    const inertSlots=await evalJs(`(() => {
+      const seat=document.querySelector('.advslot--empty');
+      seat.click();
+      return seat.tabIndex<0 && !seat.matches('button,[role=button]') &&
+        seat.textContent.trim()==='III' && !document.querySelector('.advslot__status') &&
+        [...document.querySelectorAll('.advslot__seat')].map(el=>el.textContent).join(',')==='I 在任,II 在任' &&
+        [...document.querySelectorAll('.slot--empty')].every(el=>!el.textContent.trim());
+    })()`);
     await sleep(100);
-    const emptyOpensPool=await evalJs(`!!document.querySelector('.scrim.show .deckrow')`);
-    if(!emptyOpensPool) problems.push('ADVISORS: an empty seat must open the advisor pool');
+    if(!inertSlots || await evalJs(`!!document.querySelector('.modal--roster')`))
+      problems.push('ADVISORS: empty seats show only their numeral, occupied seats have ribbons, hand slots stay blank');
+    await evalJs(`document.querySelector('.advdeck').click()`);
+    await sleep(100);
+    if(!await evalJs(`!!document.querySelector('.modal--roster .roster-grid [data-advisor="carli"]')`))
+      problems.push('ADVISORS: the advisor deck must open the portrait roster');
+    await evalJs(`document.querySelector('.roster-card[data-advisor="carli"]').click()`);
+    await sleep(100);
+    if(!await evalJs(`document.querySelector('.roster-file h3')?.textContent==='马里奥·卡利' && document.querySelectorAll('.advslot--full').length===2`))
+      problems.push('ADVISORS: inspecting a candidate must not appoint them');
+    await shot('02i-advisor-roster.png');
+    await evalJs(`document.querySelector('.roster-hire').click()`);
+    await sleep(100);
+    if(!await evalJs(`document.querySelectorAll('.advslot--full').length===3 && !document.querySelector('.advdeck').disabled &&
+      document.querySelector('.advisor-clock').textContent.includes('6 回合')`))
+      problems.push('ADVISORS: hiring must keep the roster openable and preserve the shared delay');
     await evalJs(`(() => {const F=window.Fiume,s=F.Sel.Save.load('auto');s.advisors.active=['blasich'];F.Sel.Save.save(s,'auto');})()`);
     await resumeAdvisorFixture();
     await evalJs(`document.querySelector('.advslot--full').click()`);
@@ -604,39 +636,39 @@ class CDP {
       }
       if (key === 'leggi') {
         const lawOverview = await evalJs(`(() => ({
-          tiles: document.querySelectorAll('.lira-row').length,
-          strings: document.querySelectorAll('.lira__string').length,
-          lit: document.querySelectorAll('.lira__string.is-on').length,
+          harp: !!document.querySelector('.harp-panel svg'),
+          strings: document.querySelectorAll('.harp-panel button[title*="弦："]').length,
+          nodes: document.querySelectorAll('.harp-panel button[title*="· 等级 "]').length,
           levels: document.querySelectorAll('.law-course__item').length,
           current: document.querySelectorAll('.law-course__item--current').length,
-          selected: document.querySelector('.lira-row[aria-pressed="true"] .lira-row__name')?.textContent,
-          plate: document.querySelector('.lira__pname')?.textContent
+          title: document.querySelector('.law-dossier h2')?.textContent
         }))()`);
-        if (lawOverview.tiles !== 11 || lawOverview.strings !== 11 || lawOverview.lit !== 1 ||
+        if (!lawOverview.harp || lawOverview.strings !== 11 || lawOverview.nodes !== 42 ||
           lawOverview.levels !== 4 || lawOverview.current !== 1 ||
-          lawOverview.selected !== '选举法' || lawOverview.plate !== '选举法' ||
+          lawOverview.title !== '选举法' ||
           await evalJs(`document.querySelectorAll('.law-frieze__req').length`) !== 0)
-          problems.push('法律目录、竖琴弦数或默认等级路径显示错误');
-        await evalJs(`Array.from(document.querySelectorAll('.lira-row')).find(row => row.querySelector('.lira-row__name')?.textContent === '劳动保障')?.click()`);
-        await sleep(150);
+          problems.push('法律页竖琴面板、弦数或默认等级路径显示错误');
+        await evalJs(`(() => {
+          const b = Array.from(document.querySelectorAll('.harp-panel button'))
+            .find(x => (x.getAttribute('title') || '').startsWith('第 VII 弦'));
+          if (b) b.click();
+        })()`);
+        await sleep(300);
         const lawSelection = await evalJs(`(() => ({
             title: document.querySelector('.law-dossier h2')?.textContent,
             levels: document.querySelectorAll('.law-course__item').length,
             stances: document.querySelectorAll('.law-stance').length,
-            selected: document.querySelector('.lira-row[aria-pressed="true"] .lira-row__name')?.textContent,
-            plate: document.querySelector('.lira__pname')?.textContent,
             eyebrow: document.querySelector('.law-dossier__eyebrow')?.textContent
         }))()`);
         if (lawSelection.title !== '劳动保障' || lawSelection.levels !== 4 || lawSelection.stances !== 0 ||
-          lawSelection.selected !== '劳动保障' || lawSelection.plate !== '劳动保障' ||
-          !/第 10 弦/.test(lawSelection.eyebrow || ''))
-          problems.push('选择法律后条款档案未更新');
+          !/第 7 弦/.test(lawSelection.eyebrow || ''))
+          problems.push('点击琴弦后条款档案未更新');
         await shot('03-tab-leggi-selected.png');
         await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
         await sleep(250);
         const lawMobileOverflow = await evalJs(`document.documentElement.scrollWidth > window.innerWidth + 2`);
         if (lawMobileOverflow) problems.push('390px 法律页面有横向溢出');
-        await evalJs(`document.querySelector('.laws-atlas')?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
+        await evalJs(`document.querySelector('.harp-panel')?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
         await sleep(100);
         await shot('03-tab-leggi-390.png');
         await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1680, height: 1100, deviceScaleFactor: 1, mobile: false });

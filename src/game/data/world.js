@@ -240,13 +240,19 @@
   /* ======================= 8. The Rectors (Consiglio dei Rettori) ======================= */
   /* The Regency government as it stood in September 1920; all seven Rectors are historical. */
   W.MINISTRIES = [
-    { id: 'esteri',     zh: '外交',         it: 'Affari Esteri',       holder: 'Gabriele D\'Annunzio',  power: 0.17, zh0: '邓南遮本人' },
-    { id: 'interno',    zh: '内政与司法',   it: 'Interni e Giustizia', holder: 'Icilio Bacci',          power: 0.15 },
-    { id: 'difesa',     zh: '国防',         it: 'Difesa',              holder: 'Giovanni Host-Venturi', power: 0.15 },
-    { id: 'finanze',    zh: '财政',         it: 'Finanze',             holder: 'Maffeo Pantaleoni',     power: 0.14 },
-    { id: 'economia',   zh: '公共经济',     it: 'Economia pubblica',   holder: 'Luigi Bescocca',        power: 0.13 },
-    { id: 'lavoro',     zh: '劳动',         it: 'Lavoro',              holder: 'Clemente Marassi',      power: 0.13 },
-    { id: 'istruzione', zh: '教育',         it: 'Istruzione',          holder: 'Lionello Lenaz',        power: 0.13 }
+    { id: 'esteri', zh: '外交', it: 'Affari Esteri', power: 0.17, holder: W.PLAYER.leader },
+    { id: 'interno', zh: '内政与司法', it: 'Interni e Giustizia', power: 0.15,
+      holder: { zh: '伊奇利奥·巴奇', it: 'Icilio Bacci' } },
+    { id: 'difesa', zh: '国防', it: 'Difesa', power: 0.15,
+      holder: { zh: '乔瓦尼·霍斯特-文图里', it: 'Giovanni Host-Venturi' } },
+    { id: 'finanze', zh: '财政', it: 'Finanze', power: 0.14,
+      holder: { zh: '马菲奥·潘塔莱奥尼', it: 'Maffeo Pantaleoni' } },
+    { id: 'economia', zh: '公共经济', it: 'Economia pubblica', power: 0.13,
+      holder: { zh: '路易吉·贝斯科卡', it: 'Luigi Bescocca' } },
+    { id: 'lavoro', zh: '劳动', it: 'Lavoro', power: 0.13,
+      holder: { zh: '克莱门特·马拉西', it: 'Clemente Marassi' } },
+    { id: 'istruzione', zh: '教育', it: 'Istruzione', power: 0.13,
+      holder: { zh: '利奥内洛·莱纳兹', it: 'Lionello Lenaz' } }
   ];
 
   /* ======================= 9. Districts ======================= */

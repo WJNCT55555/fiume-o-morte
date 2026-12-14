@@ -4,6 +4,7 @@ import { legacyUI } from '../legacy/ui/runtime';
 import { legacyToReact } from '../lib/legacyReact';
 import { assetUrl } from '../lib/assetUrl';
 import { SandboxMenu } from './SandboxMenu';
+import { AdvisorRoster } from './AdvisorRoster';
 
 /** UI string lookup. The catalogue lives in the legacy i18n module. */
 const T = (key: string, vars?: Record<string, string | number>): string => legacyUI.UI.T(key, vars);
@@ -28,7 +29,10 @@ export function ModalLayer() {
   useEffect(() => {
     if (!modal && !resume) return;
     const timer = window.setTimeout(() => {
-      document.querySelector<HTMLElement>('.scrim.show button.opt:not([disabled]), .scrim.show button.evrow:not([disabled]), .scrim.show button.btn:not([disabled])')?.focus({ preventScroll: true });
+      const target = modal === 'advdeck' ? '.roster-card[aria-pressed="true"]'
+        : modal === 'advisor' ? '.modal--advisor .opt:enabled, .modal--advisor .btn--primary'
+        : '.scrim.show button.opt:not([disabled]), .scrim.show button.evrow:not([disabled]), .scrim.show button.btn:not([disabled])';
+      document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [modal, resume]);
@@ -43,10 +47,10 @@ export function ModalLayer() {
   // Events are rendered inline in the centre column (see GameScreen), matching
   // the reference project. SuperEventLayer owns the independent major-moment
   // presentation. This layer contains card and advisor menus, decks and settings.
-  if (state && ['card', 'deck', 'advdeck', 'advisor'].includes(modal)) {
+  if (state && modal === 'advdeck') return <AdvisorRoster />;
+  if (state && ['card', 'deck', 'advisor'].includes(modal)) {
     let node: Node | null = null;
     if (modal === 'card') node = legacyUI.Views.cardModal(state, actions);
-    else if (modal === 'advdeck') node = legacyUI.Views.advisorDeckModal(state, actions);
     else if (modal === 'advisor') node = legacyUI.Views.advisorModal(state, ui.advisor, actions);
     else if (modal === 'deck') node = legacyUI.Views.deckModal(state, ui, actions);
     else node = legacyUI.Views.modal('', '', [legacyUI.UI.EventBoard.render(state, actions)],

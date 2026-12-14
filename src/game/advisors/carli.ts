@@ -1,7 +1,7 @@
 import type { Advisor } from '../content/types';
 
-export const carli: Advisor = { id: 'carli',     zh: '马里奥·卡利', it: 'Mario Carli', faction: 'arditi',
-      bio: { zh: '阿迪蒂协会领袖、《铁头》报主编。他的排版比他的政纲更有名。', it: 'Dirigente dell’associazione degli Arditi e direttore di Testa di Ferro. La sua impaginazione è più celebre del suo programma.' },
+export const carli: Advisor = { id: 'carli',     zh: '马里奥·卡利', it: 'Mario Carli', faction: 'futuristi',
+      bio: { zh: '未来主义者、《铁头》报主编，也是阿迪蒂协会的领袖。他的排版比他的政纲更有名。', it: 'Futurista, direttore di Testa di Ferro e dirigente dell’associazione degli Arditi. La sua impaginazione è più celebre del suo programma.' },
       portrait: 'img/Portrait/Portrait_mario_carli.png',
       actions: [
         { id: 'newspaper', text: { zh: '出版《铁头》号外', it: 'Numero unico di Testa di Ferro' },
