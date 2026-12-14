@@ -113,10 +113,16 @@
   },
   "giulietti": {
     "file": "Portrait/Portrait_giuseppe_giulietti.png",
-    "license": "UNVERIFIED — derived from the source portrait; the source photograph's licence is not recorded in this manifest",
-    "artist": "Generated from the source portrait; see PORTRAIT_ART_DIRECTION.md",
+    "license": "Derivative of a public-domain photograph; source attribution preserved below",
+    "artist": "Generated with built-in imagegen; see PORTRAIT_ART_DIRECTION.md",
     "title": "Painted portrait of Giuseppe Giulietti",
-    "source": "Derived from output/portraits/archive-before-cleanup/Portrait_Giuseppe_Giulietti.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGiuseppe_Giulietti%2C_syndicaliste_italien_%281919%29.jpg",
+    "sourceAttribution": {
+      "license": "Public domain",
+      "artist": "Unknown author",
+      "title": "File:Giuseppe Giulietti, syndicaliste italien (1919).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File%3AGiuseppe_Giulietti%2C_syndicaliste_italien_%281919%29.jpg"
+    },
     "style": "disco"
   },
   "carli": {
@@ -222,6 +228,48 @@
     "source": "Original preserved in output/portraits/archive-before-cleanup/Portrait_Maffeo_Pantaleoni.png",
     "file": "Portrait/Portrait_maffeo_pantaleoni.png",
     "style": "photograph"
+  },
+  "miani": {
+    "file": "Portrait/Portrait_ercole_miani.png",
+    "title": "Portrait of Ercole Miani",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
+  },
+  "micheletti": {
+    "file": "Portrait/Portrait_pietro_micheletti.png",
+    "title": "Portrait of Pietro Micheletti",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
+  },
+  "marassi": {
+    "file": "Portrait/Portrait_clemente_marassi.png",
+    "title": "Portrait of Clemente Marassi",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
+  },
+  "lenaz": {
+    "file": "Portrait/Portrait_lionello_lenaz.png",
+    "title": "Portrait of Lionello Lenaz",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
+  },
+  "kochnitzky": {
+    "file": "Portrait/Portrait_leon_kochnitzky.png",
+    "title": "Portrait of Léon Kochnitzky",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
+  },
+  "marinetti": {
+    "file": "Portrait/Portrait_filippo_tommaso_marinetti_futurism.png",
+    "title": "Portrait of Filippo Tommaso Marinetti",
+    "license": "Source attribution not recorded",
+    "artist": "",
+    "source": ""
   },
   "caviglia": {
     "file": "Portrait/Portrait_enrico_caviglia.png",
