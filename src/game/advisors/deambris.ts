@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const deambris: Advisor = { id: 'deambris',  zh: '阿尔切斯特·德·安布里斯', it: 'Alceste De Ambris', faction: 'sindacalisti',
-      bio: { zh: '革命工团主义者，摄政政府的内阁首脑，《卡尔纳罗宪章》的实际起草人。他要的是把那份文件真的实施出来。', it: 'Sindacalista rivoluzionario, capo di gabinetto della Reggenza e autore della Carta del Carnaro. Vuole trasformare il testo in istituzioni concrete.' },
+      bio: {
+        zh: '流亡海外的工团主义纵火者，点燃民族主义冒险转向社会革命的狂热。他在孤岛封锁下写就《卡尔纳罗宪章》，渴望在亚得里亚海畔建立一座属于劳动者与被压迫民族的新型共和国，一座反抗旧世界的乌托邦。',
+        it: 'Sindacalista in esilio, soffia sul fuoco dell’avventura nazionalista per farne divampare una rivoluzione sociale. Nella città isolata dal blocco scrive la Carta del Carnaro. Sogna sulle rive dell’Adriatico una repubblica nuova, dei lavoratori e dei popoli oppressi, un’utopia in rivolta contro il vecchio mondo.'
+      },
       portrait: 'img/Portrait/Portrait_alceste_de_ambris.png',
       /* He has to be in the Palazzo before he can be offered a seat in it: the
          January 1920 event sets deambris_arrived. Before that the roster shows

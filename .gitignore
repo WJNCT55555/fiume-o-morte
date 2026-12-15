@@ -11,6 +11,7 @@ tools/*
 docs/
 PV/
 output/
+portrait-library/
 *.log
 .env
 .env.*

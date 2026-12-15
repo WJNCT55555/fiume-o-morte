@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const giuriati: Advisor = { id: 'giuriati',  zh: '乔瓦尼·朱里亚蒂', it: 'Giovanni Giuriati', faction: 'irredentisti',
-      bio: { zh: '1919 年阜姆行动的实际组织者之一，后来成了墨索里尼派来的军事委员。他站在每一边。', it: 'Tra gli organizzatori dell’impresa di Fiume, poi commissario militare inviato da Mussolini. Ha contatti in ogni campo.' },
+      bio: {
+        zh: '来自威尼斯的体面律师，代表的正统、体面的意大利爱国建制派，他视占领阜姆为迫使罗马政府履行领土吞并义务的非常政治施压，试图用王室法统与传统军纪为这场狂欢套上理性的缰绳。',
+        it: 'Avvocato veneziano di tutto rispetto, incarna il patriottismo italiano più ortodosso e istituzionale. Vede nell’occupazione di Fiume un mezzo di pressione straordinario per costringere Roma a onorare l’impegno dell’annessione. Con la legittimità della Corona e la vecchia disciplina militare cerca di mettere le briglie a questo carnevale.'
+      },
       /* Based on the verified Giovanni Giuriati photograph; provenance and
          painting prompts are recorded in PORTRAIT_ART_DIRECTION.md. */
       portrait: 'img/Portrait/Portrait_giovanni_giuriati.png',

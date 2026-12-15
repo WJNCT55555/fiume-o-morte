@@ -301,10 +301,10 @@
         }),
         postures: W.POSTURES.map(function (p) {
           var drift = W.POSTURE_DRIFT[p.id] || {};
-          return { id: p.id, zh: p.zh, it: p.it, desc: p.desc,
+          return { id: p.id, zh: p.zh, it: p.it, desc: p.desc, descIt: p.descIt,
             active: st.posture === p.id,
             effects: W.DIPLO_ACTORS.filter(function (a) { return drift[a.id] != null; }).map(function (a) {
-              return { id: a.id, zh: a.zh, value: drift[a.id] };
+              return { id: a.id, zh: a.zh, it: a.it, value: drift[a.id] };
             }) };
         })
       };
@@ -986,7 +986,7 @@
       if (ev.result) {
         try { res = ev.result(st, { R: R, W: W, Core: Core, Eng: Eng }); } catch (e) { res = null; }
       }
-      return { id: ev.id, title: ev.title, body: ev.body, options: opts,
+      return { id: ev.id, title: ev.title, date: ev.date, body: ev.body, illustration: ev.illustration, options: opts,
         superEvent: !!ev.superEvent, result: res };
     };
 

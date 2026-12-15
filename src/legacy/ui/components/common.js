@@ -127,8 +127,7 @@
       labaro: 'img/labaro.svg',
       emblema: 'img/emblema.svg',
       stemma: 'img/coat_fiume.svg',
-      leaderFrame: 'img/UI/leader_frame.png',
-      diploDetailsHeader: 'img/UI/diplo_details_header.png'
+      leaderFrame: 'img/UI/leader_frame.png'
     };
     UI.HOLDER_AVATAR = {
       esteri: UI.IMG.comandante, difesa: UI.IMG.hostventuri,
@@ -139,6 +138,8 @@
     UI.STORY_PORTRAITS = {
       az_fiume_league: { zh: '莱昂·科赫尼茨基', it: 'Léon Kochnitzky', portrait: UI.IMG.kochnitzky },
       'az_fazioni.futuristi': { zh: '菲利波·托马索·马里内蒂', it: 'Filippo Tommaso Marinetti', portrait: UI.IMG.marinetti },
+      // Character associations for the portrait catalogue. Event sheets use only
+      // the event's own illustration, never these portraits as fallback artwork.
       ev_1920_04_sciopero: W.PARTY_BY_ID.AUT.leader,
       ev_1920_06_romafronte: { zh: '乔瓦尼·焦利蒂', it: 'Giovanni Giolitti', portrait: UI.IMG.giolitti },
       ev_natale: { zh: '恩里科·卡维利亚', it: 'Enrico Caviglia', portrait: UI.IMG.caviglia }

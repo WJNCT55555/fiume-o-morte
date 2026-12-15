@@ -12,11 +12,32 @@ export function EffectPreviewTooltip() {
     float.style.display = 'none';
     document.body.appendChild(float);
 
+    const gap = 4;
     let active: HTMLElement | null = null;
 
     function hide() {
+      active?.removeEventListener('wheel', scrollPreview);
       active = null;
       float.style.display = 'none';
+    }
+
+    function dismissOutside(event: Event) {
+      if (event.target instanceof Node && float.contains(event.target)) return;
+      hide();
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') hide();
+    }
+
+    // Keep the wheel on the choice working even before the pointer enters
+    // the preview. At either end, don't pass the next tick to the event sheet.
+    function scrollPreview(event: WheelEvent) {
+      if (event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? float.clientHeight
+        : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 18 : 1;
+      float.scrollTop += event.deltaY * unit;
     }
 
     function fill(option: HTMLElement) {
@@ -39,44 +60,54 @@ export function EffectPreviewTooltip() {
 
     function move(event: PointerEvent) {
       if (!finePointer.matches) { hide(); return; }
+      if (active?.isConnected && float.classList.contains('is-scrollable')) {
+        // Bridge the gap so a slow move onto the scrollbar keeps its owner.
+        const box = float.getBoundingClientRect();
+        if (event.buttons || (event.clientX >= box.left && event.clientX < box.right &&
+            event.clientY >= box.top - gap && event.clientY < box.bottom + gap)) return;
+      }
       const underPointer = document.elementFromPoint(event.clientX, event.clientY);
       const option = underPointer?.closest<HTMLElement>('button.opt');
-      if (!option || !option.querySelector('.opt__p')) { hide(); return; }
-      if (option !== active) {
-        if (!fill(option)) { hide(); return; }
-        active = option;
-      }
+      if (!option) { hide(); return; }
 
       const rect = option.getBoundingClientRect();
       const width = Math.min(330, rect.width, window.innerWidth - 16);
       const minLeft = Math.max(8, rect.left);
       const maxLeft = Math.max(minLeft, Math.min(window.innerWidth - width - 8, rect.right - width));
       const left = Math.min(maxLeft, Math.max(minLeft, event.clientX - 24));
-      float.style.width = width + 'px';
       float.style.left = left + 'px';
-      float.style.maxHeight = '';
-      float.style.display = 'flex';
+      if (option === active) return;
 
-      let top = rect.bottom + 4;
-      const fullHeight = float.scrollHeight;
-      if (top + fullHeight > window.innerHeight - 8 && window.innerHeight - top < 80) {
-        top = Math.max(8, rect.top - fullHeight - 4);
-      }
-      float.style.top = top + 'px';
-      float.style.maxHeight = Math.max(64, window.innerHeight - top - 8) + 'px';
+      hide();
+      if (!fill(option)) return;
+      active = option;
+      const below = window.innerHeight - rect.bottom - gap - 8;
+      const above = rect.top - gap - 8;
+      const flip = below < 72 && above > below;
+      float.style.width = width + 'px';
+      float.style.maxHeight = (flip ? above : below) + 'px';
+      float.style.display = 'flex';
+      float.style.top = (flip ? rect.top - gap - float.offsetHeight : rect.bottom + gap) + 'px';
+      float.scrollTop = 0;
+      const scrollable = float.scrollHeight > float.clientHeight;
+      float.classList.toggle('is-scrollable', scrollable);
+      if (scrollable) option.addEventListener('wheel', scrollPreview, { passive: false });
     }
 
     document.addEventListener('pointermove', move, true);
-    document.addEventListener('scroll', hide, true);
-    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('scroll', dismissOutside, true);
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('blur', hide);
     window.addEventListener('resize', hide);
     return () => {
       document.removeEventListener('pointermove', move, true);
-      document.removeEventListener('scroll', hide, true);
-      document.removeEventListener('pointerdown', hide, true);
+      document.removeEventListener('scroll', dismissOutside, true);
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('blur', hide);
       window.removeEventListener('resize', hide);
+      hide();
       float.remove();
     };
   }, []);

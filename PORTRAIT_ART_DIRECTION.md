@@ -38,8 +38,8 @@ At avatar size, viewers should recognise the person from silhouette, gaze, nose,
 ## Generation workflow
 
 1. Supply one historical photograph as Image 1. It is the sole identity and pose authority.
-2. Supply four approved images from the protected set as Images 2–5. They are style references only.
-3. Fill `[SUBJECT / DATE]`, `[BACKGROUND HUE]` and `[MOOD EMPHASIS]` in the master prompt when needed.
+2. For Images 2–5, use the master prompt’s default set or select style references from the [portrait library](portrait-library/style-index.html) for a particular feature or brush treatment.
+3. Look up the character’s in-game faction and fill `[BACKGROUND HUE]` using the faction colours in the master prompt. Fill `[SUBJECT / DATE]` and `[MOOD EMPHASIS]` as appropriate.
 4. Generate a new drawing from scratch; never use an old portrait candidate as an edit base.
 5. Review the result at full size and avatar size against the master prompt's ordered checklist.
 6. Promote only an approved final into `public/img/Portrait/`; keep experimental output outside the active asset directory.

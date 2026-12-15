@@ -6,7 +6,7 @@ import type { Card } from '../content/types';
 export const gvDisarco: Card = {
     id: 'gv_disarco', deck: 'governo', ministry: 'difesa',
     name: { zh: '解除法西斯小队武装', it: 'Disarmo delle squadre fasciste' },
-    text: { zh: '霍斯特-文图里是你的国防执政官，而他的人正在街上设卡。' +
+    text: { zh: '奥斯蒂·文图里是你的国防执政官，而他的人正在街上设卡。' +
         '小队名义上隶属军团，实际上是墨索里尼在阜姆的分支；' +
         '他们的步枪是意大利送来的，他们的名单上有城里的每一个社会主义者。\n\n' +
         '这是一个必须在某个时点做出的决定，而每一个版本都有代价。' +

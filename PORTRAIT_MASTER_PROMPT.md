@@ -10,10 +10,10 @@
 
 `output/portraits/dannunzio-redraw/Portrait_gabriele_d_annunzio_study.png`、`output/portraits/dannunzio-redraw/v5-references/image_2.png`、`image_4.png`、`image_5.png` 是备用风格参考，不必每次全部输入。它们只能替换 Image 2–5 中的风格参考，不能替换身份照片。
 
-使用前只需要填写三个可选变量；其余文字不要删改：
+收到角色名后，查游戏角色条目的 `faction`，选取符合阜姆时期的本人照片作 Image 1。可从[肖像参考库](portrait-library/style-index.html)挑选适合该角色的画法，替换 Image 2–5 中相应的风格参考。生成前填写下列变量。
 
 - `[SUBJECT / DATE]`：人物与年代，可留空。
-- `[BACKGROUND HUE]`：背景主色，例如暗红、棕紫、烟灰蓝；留空时自动选择。
+- `[BACKGROUND HUE]` 按游戏中的派系填写：工团派用红色，阿迪蒂用灰色，收复主义者用黄色，未来主义派用紫色，法西斯派用棕色。以该色作背景大色块的主调，用明暗变化衬出人物轮廓。用户指定的个别配色优先。游戏中无派系设定且用户未指定配色时，可留空。
 - `[MOOD EMPHASIS]`：额外神态要求；留空时采用阴郁、克制、疲惫而有意志的默认神态。
 
 ---

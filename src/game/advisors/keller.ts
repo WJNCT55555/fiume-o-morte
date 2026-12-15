@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const keller: Advisor = { id: 'keller',    zh: '圭多·凯勒', it: 'Guido Keller', faction: 'arditi',
-      bio: { zh: '"红心 A"。飞行员、瑜伽士、裸泳者、把一架飞机停在花园里的疯子。他相信革命首先是诗。', it: 'L’«Asso di cuori»: aviatore, yogi, nuotatore senza costume, capace di parcheggiare un aereo in giardino. Per lui la rivoluzione è anzitutto poesia.' },
+      bio: {
+        zh: '赤身裸体驾机飞越亚得里亚海的狂人，意大利王牌飞行员兼邓南遮的“行动秘书”，也是军团里最不受约束的麻烦制造者。他崇尚无政府主义式的自由与奇袭，策划劫持商船、偷运物资，甚至驾机向罗马议会投掷夜壶以示挑衅。他能极大鼓舞士兵的狂热，但也彻底破坏了营地的军纪与秩序。',
+        it: 'Il folle che sorvola nudo l’Adriatico è un asso dell’aviazione italiana, il «segretario d’azione» di D’Annunzio e il più indisciplinato dei legionari. Ama la libertà anarchica e i colpi di sorpresa. Organizza dirottamenti di mercantili e traffici clandestini di viveri. Per sfida arriva a lanciare un pitale dal suo aereo sul Parlamento di Roma. Infiamma i soldati e manda all’aria la disciplina e l’ordine del campo.'
+      },
       portrait: 'img/Portrait/Portrait_guido_keller.png',
       actions: [
         { id: 'leaflets', text: { zh: '空中撒传单', it: 'Volantinaggio aereo' },

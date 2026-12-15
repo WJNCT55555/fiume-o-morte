@@ -55,7 +55,10 @@ export function createGameStore(): GameStore {
     const state = syncSuperEvents(result.state);
     Sel.Save.save(state, 'auto');
     const uiPatch: Partial<ViewState> = state.ending ? { screen: 'ending', modal: null } : {};
-    if (!state.ending && state.currentEvent && snapshot.ui.modal == null) uiPatch.modal = 'event';
+    if (!state.ending && state.currentEvent) {
+      uiPatch.tab = 'azioni';
+      if (snapshot.ui.modal == null) uiPatch.modal = 'event';
+    }
     // A decision's own panel already names the card or event. Clear any older
     // notice so its bottom toast cannot linger behind the new decision.
     const decisionFlow = ['DRAW_CARD', 'DRAW_RANDOM', 'PLAY_CARD', 'RESOLVE_CARD_OPTION', 'RESOLVE_EVENT', 'ADVANCE'];
@@ -127,11 +130,11 @@ export function createGameStore(): GameStore {
     selectEvent: (id: string) => {
       const state = snapshot.state;
       if (!state) return;
-      if (state.currentEvent === id) { change({}, { modal: 'event' }); return; }
+      if (state.currentEvent === id) { change({}, { tab: 'azioni', modal: 'event' }); return; }
       if (state.eventQueue?.includes(id) && !state.currentEvent) {
         const next = syncSuperEvents({ ...state, eventQueue: state.eventQueue.filter((item: string) => item !== id), currentEvent: id });
         Sel.Save.save(next, 'auto');
-        change({ state: next }, { modal: 'event' });
+        change({ state: next }, { tab: 'azioni', modal: 'event' });
       }
     },
     openEvent: () => change({}, { modal: 'event' }),

@@ -137,7 +137,7 @@
           onclick: act.openSandbox
         }, [icon('gear', 13), T('sandbox.title')]) : null,
         h('button', {
-          class: 'evboard-btn', title: T('set.open'),
+          class: 'evboard-btn settings-trigger', title: T('set.open'),
           onclick: act.openSettings
         }, [icon('gear', 13), T('set.open')]),
       ]));
@@ -288,8 +288,6 @@
           ]));
         });
         body.appendChild(list);
-        if (rows.length > pending.length) body.appendChild(h('div', { class: 'tiny dim2 agenda-done' },
-          T('evboard.done.count', { n: rows.length - pending.length })));
         if (cur) {
           body.appendChild(h('div', { style: { padding: '0 11px 11px' } }, [
             h('div', { class: 'tiny dim2', style: { textAlign: 'center' } }, T('ev.hint'))
@@ -301,6 +299,17 @@
             }, T('btn.next'))
           ]));
         }
+      }
+      // Keep the old board's resolved titles accessible after leaving the event.
+      var done = rows.filter(function (r) { return r.state === 'done'; });
+      if (done.length) {
+        var history = h('details', { class: 'agenda-done' }, [
+          h('summary', {}, T('evboard.done.count', { n: done.length }))
+        ]);
+        done.forEach(function (r) {
+          history.appendChild(h('div', {}, r.ev ? Core.L(r.ev.title) : r.id));
+        });
+        body.appendChild(history);
       }
       return frame('agenda-panel', [
         banner(T('ev.title'), pending.length ? T('ev.pending.count', { n: pending.length }) : T('ev.pending.none')),
@@ -463,7 +472,7 @@
       items.forEach(function (it) {
         legend.appendChild(h('div', { class: 'ecoleg' }, [
           h('span', { class: 'ecoleg__sw', style: { background: it[2] } }),
-          h('span', { class: 'ecoleg__k ellip' }, it[0]),
+          h('span', { class: 'ecoleg__k' }, it[0]),
           h('span', { class: 'ecoleg__v num' }, Core.fmt(it[1])),
           h('span', { class: 'ecoleg__p num' }, Math.round(Math.max(0, it[1]) / sum * 100) + '%')
         ]));
@@ -1050,7 +1059,7 @@
     function tabDiplomazia(st, act) {
       var d = Sel.diplo(st);
       var forces = Sel.forze(st);
-      var col = h('div', { class: 'col diplo-dossier' });
+      var col = h('div', { class: 'col diplo-dossier', lang: I18N.lang });
       var activePosture = d.postures.filter(function (p) { return p.active; })[0];
       col.appendChild(h('div', { class: 'diplo-intro' }, [
         h('div', { class: 'diplo-intro__copy' }, [
@@ -1078,7 +1087,7 @@
           if (!a) return;
           var tone = a.value < 25 ? 'cold' : a.value < 60 ? 'cautious' : 'warm';
           var reading = T(a.value < 25 ? 'dip.tone.cold' : a.value < 60 ? 'dip.tone.cautious' : 'dip.tone.warm');
-          b.appendChild(h('div', { class: 'relation-entry relation-entry--state relation-entry--' + tone }, [
+          b.appendChild(h('div', { class: 'relation-entry relation-entry--state relation-entry--' + tone, 'data-actor': a.id }, [
             h('div', { class: 'relation-entry__head' }, [
               h('span', { class: 'relation-entry__identity' }, [
                 h('i', { class: 'relation-entry__sigil', style: { background: a.color }, 'aria-hidden': 'true' }),
@@ -1111,7 +1120,7 @@
             icon('laurel', 34), h('strong', {}, forces.alliedCount + '/' + W.FORZA_FRONT_NEEDED)
           ])
         ]),
-        h('span', {}, T('dip.portico.note', { a: frontMin }))
+        h('span', {}, T('dip.portico.note', { n: W.FORZA_FRONT_NEEDED, a: frontMin }))
       ]));
       // These are decorative monograms, not historical party emblems.
       var forceDesign = {
@@ -1174,6 +1183,7 @@
         var pillar = h('button', {
           class: 'forze-pillar' + (f.atGate ? ' is-at-gate' : '') + (f.value < 0 ? ' is-negative' : ''), type: 'button',
           'data-force': f.id, 'aria-controls': 'forze-dossier', 'aria-pressed': 'false',
+          title: Core.L(f) + ' · ' + forceStatus(f),
           'aria-label': T('dip.pillar.aria', { a: Core.L(f), v: Core.signed(f.value, 1), s: forceStatus(f) }),
           onclick: function () { selectForce(f); },
           onkeydown: function (event) {
@@ -1262,13 +1272,13 @@
       d.postures.forEach(function (po) {
         grid.appendChild(h('button', {
           class: 'diplo-posture' + (po.active ? ' is-on' : ''),
-          type: 'button', 'aria-pressed': po.active ? 'true' : 'false',
+          type: 'button', 'data-posture': po.id, 'aria-pressed': po.active ? 'true' : 'false',
           onclick: function () { act.setPosture(po.id); }
         }, [
           h('div', { class: 'diplo-posture__head' }, [
             h('strong', {}, Core.L(po)), h('span', {}, T(po.active ? 'dip.current' : 'dip.choose'))
           ]),
-          h('div', { class: 'diplo-posture__it' }, po.it),
+          I18N.lang === 'it' ? null : h('div', { class: 'diplo-posture__it' }, po.it),
           h('p', {}, Core.L({ zh: po.desc, it: po.descIt })),
           h('div', { class: 'diplo-posture__effects' }, po.effects.map(function (effect) {
             return h('span', { class: 'diplo-posture__effect' + (effect.value < 0 ? ' is-negative' : '') },
@@ -1625,25 +1635,6 @@
     }
 
     /* ============================================================
-       Events tab
-       The month's event board lives here rather than floating above every
-       other tab. A pending decision is shown first because it blocks the month.
-       ============================================================ */
-    function tabEventi(st, act) {
-      var col = h('div', { class: 'col' });
-      var pending = Sel.eventView(st);
-      if (pending) {
-        // The decision itself is pinned at the top of this same column, so this
-        // panel only has to report that the month is blocked.
-        col.appendChild(frame('', [banner(T('ev.pending'), T('ev.pending.sub')),
-          h('div', { class: 'tiny dim', style: { padding: '10px 12px' } }, T('ev.hint'))
-        ]));
-      }
-      col.appendChild(UI.EventBoard.render(st, act));
-      return col;
-    }
-
-    /* ============================================================
        Population tab
        Who lives in Fiume and whom they support. The historical timeline and
        the administrative record moved into the settings menu; the national
@@ -1681,7 +1672,6 @@
        导航与报尾
        ============================================================ */
     var NAV = [
-      { id: 'eventi', zh: '事件', it: 'Eventi' },
       { id: 'azioni', zh: '行动', it: 'Azioni' },
       { id: 'mappa', zh: '地图', it: 'Carta' },
       { id: 'crisi', zh: '危机', it: 'Crisi' },
@@ -1695,14 +1685,14 @@
 
     function navRow(st, ui, act) {
       var row = h('div', { class: 'navrow' });
-      // While the event phase is open the month is blocked: only the events tab
-      // can be entered. This is why the top bar no longer needs a 待决 button.
-      var locked = st.phase === 'event';
+      // Decisions and the card table share the Actions tab.
+      var locked = !!st.currentEvent || st.phase === 'event';
       NAV.forEach(function (n) {
-        var shut = locked && n.id !== 'eventi';
+        var shut = locked && n.id !== 'azioni';
+        var selected = n.id === (locked ? 'azioni' : ui.tab);
         row.appendChild(h('button', {
-          class: 'navbtn' + (ui.tab === n.id ? ' is-on' : '') + (shut ? ' is-locked' : ''),
-          'data-tab': n.id, 'aria-current': ui.tab === n.id ? 'page' : null,
+          class: 'navbtn' + (selected ? ' is-on' : '') + (shut ? ' is-locked' : ''),
+          'data-tab': n.id, 'aria-current': selected ? 'page' : null,
           disabled: shut,
           title: shut ? T('nav.locked') : null,
           onclick: function () { act.setTab(n.id); }
@@ -1747,8 +1737,7 @@
       board.appendChild(left);
 
       var center = h('div', { class: 'col' });
-      if (ui.tab === 'eventi') center.appendChild(tabEventi(st, act));
-      else if (ui.tab === 'mappa') center.appendChild(mapPanel(st, ui, act));
+      if (ui.tab === 'mappa') center.appendChild(mapPanel(st, ui, act));
       else if (ui.tab === 'economia') center.appendChild(tabEconomia(st));
       else if (ui.tab === 'azioni') center.appendChild(tabAzioni(st, act));
       else if (ui.tab === 'arengo') center.appendChild(tabArengo(st));
@@ -1815,7 +1804,7 @@
           class: 'start-force__pick' + (ui.force === party.id ? ' is-on' : '')
             + (open ? '' : ' is-locked'),
           type: 'button',
-          disabled: !open,
+          'data-party': party.id, disabled: !open,
           title: open ? null : (Core.L(party.lockedNote) || T('ui.notready')),
           'aria-pressed': ui.force === party.id ? 'true' : 'false',
           onclick: function () { act.setForce(party.id); }
@@ -1864,7 +1853,7 @@
         db.appendChild(h('button', {
           class: 'pick' + (d.id === ui.difficulty ? ' is-on' : ''),
           type: 'button',
-          'aria-pressed': d.id === ui.difficulty ? 'true' : 'false',
+          'data-difficulty': d.id, 'aria-pressed': d.id === ui.difficulty ? 'true' : 'false',
           'data-tip': ui.force !== 'LEG' && d.id === 'open' ? T('start.normal.party') : Core.L({ zh: d.note, it: d.noteIt }),
           onclick: function () { act.setDifficulty(d.id); }
         }, [
@@ -2099,50 +2088,65 @@
       return rz;
     }
 
+    // Only split a calendar prefix. Colons in names such as "Roma: Bombacci" are prose.
+    function eventHeader(vm, today) {
+      var title = Core.L(vm.title);
+      var it = I18N.lang === 'it';
+      var date = vm.date;
+      if (date) {
+        var month = Core.monthNameIt(date.m);
+        var prefix = it
+          ? new RegExp('^(?:\\d{1,2}\\s+)?' + month + '(?:\\s+\\d{4})?\\s*:\\s*', 'i')
+          : /^(?:\d{4}\s*年\s*)?\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?\s*[：:]\s*/;
+        title = title.replace(prefix, '');
+        title = title.charAt(0).toUpperCase() + title.slice(1);
+      }
+      // Unscheduled decisions use the current month, never an invented day.
+      var d = date || { y: today.y, m: today.m };
+      var stamp = it
+        ? (d.d ? d.d + ' ' : '') + Core.monthNameIt(d.m).toLowerCase() + ' ' + d.y
+        : d.y + ' 年 ' + d.m + ' 月' + (d.d ? ' ' + d.d + ' 日' : '');
+      return h('header', { class: 'event-sheet__header' }, [
+        h('h1', {}, title), h('time', {}, stamp)
+      ]);
+    }
+
     V.eventModal = function (st, act) {
       var vm = Sel.eventView(st);
       if (!vm) return null;
-      var bd = h('div', { class: 'event-sheet' });
-      var narrative = h('div', { class: 'event-sheet__narrative' });
-      var body = h('div', { class: 'modal__body' });
-      body.innerHTML = Core.L(vm.body).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
-      var portrait = storyPortrait(vm.id);
-      if (portrait) body.prepend(portrait);
-      narrative.appendChild(body);
-      /* A counted result, when the event carries one: a heading, a line, then
-         the chamber (when the count seats one) and the tally in rows, so a
-         column of figures can be read down. */
-      var resultEl = resultBlock(vm.result);
-      if (resultEl) narrative.appendChild(resultEl);
-      bd.appendChild(narrative);
+      var narrative = h('div', { class: 'event-sheet__narrative', tabindex: 0 });
+      if (vm.illustration) {
+        narrative.appendChild(h('img', { class: 'event-sheet__illustration',
+          src: assetUrl(vm.illustration), alt: '' }));
+      }
+      Core.L(vm.body).trim().split(/\n\s*\n/).forEach(function (paragraph) {
+        narrative.appendChild(h('p', {}, paragraph.split(/\*\*(.+?)\*\*/g).map(function (part, i) {
+          return i % 2 ? h('em', {}, part) : part;
+        })));
+      });
+      var result = resultBlock(vm.result);
+      if (result) narrative.appendChild(result);
+
       var choices = h('div', { class: 'event-sheet__choices' });
-      choices.appendChild(h('div', { class: 'event-sheet__choicehead' }, [
-        h('span', { class: 'event-sheet__choice-title' }, T('evboard.choice')),
-        h('span', { class: 'event-sheet__choice-count' },
-          Core.fmt(vm.options.length) + ' ' + T('evboard.choice.count'))
-      ]));
-      vm.options.forEach(function (o, index) {
+      vm.options.forEach(function (o) {
+        var effects = (o.preview || []).map(function (line) {
+          var text = typeof line === 'string' ? line : Core.L(line);
+          return { text: text, tone: /−/.test(text) ? 'dn' : /\+/.test(text) ? 'up' : '' };
+        });
         choices.appendChild(h('button', {
           class: 'opt', disabled: !o.enabled,
-          onclick: function () { act.resolveEvent(o.id); }
+          onclick: function () { act.resolveEvent(o.id, effects); }
         }, [
-          h('div', { class: 'opt__h' }, [
-            h('span', { class: 'event-sheet__number', 'aria-hidden': 'true' }, Core.roman(index + 1)),
-            h('span', { class: 'opt__n' }, Core.L(o.text)),
-            optionLine(o) ? h('span', { class: 'opt__i' }, optionLine(o)) : null
-          ]),
-          o.preview && o.preview.length ? h('div', { class: 'opt__p' }, o.preview.map(function (p) {
-            var lbl = typeof p === 'string' ? p : Core.L(p);
-            return h('span', { class: 'opt__pv' + (/−/.test(lbl) ? ' dn' : (/\+/.test(lbl) ? ' up' : '')) }, lbl);
+          h('span', { class: 'opt__n' }, Core.L(o.text)),
+          optionLine(o) ? h('span', { class: 'opt__i' }, optionLine(o)) : null,
+          effects.length ? h('span', { class: 'opt__p' }, effects.map(function (line) {
+            return h('span', { class: 'opt__pv ' + line.tone }, line.text);
           })) : null,
-          (!o.enabled && o.reason) ? h('div', { class: 'opt__lock' }, '✕ ' + Core.L(o.reason)) : null
+          (!o.enabled && o.reason) ? h('span', { class: 'opt__lock' }, Core.L(o.reason)) : null
         ]));
       });
-      bd.appendChild(choices);
-      return V.modal(Core.L(vm.title), vm.title, [bd], [
-        h('div', { class: 'tiny', style: { color: 'rgba(42,30,16,.55)', marginRight: 'auto' } },
-          vm.superEvent ? T('ev.supreme') : T('ev.nofree'))
-      ], { cls: 'modal--event' + (vm.superEvent ? ' modal--wide' : ''), kicker: T(vm.superEvent ? 'ui.kicker.major' : 'ui.kicker.chronicle') });
+      return h('article', { class: 'event-sheet', role: 'dialog', 'aria-modal': 'true',
+        'aria-label': Core.L(vm.title), lang: I18N.lang }, [eventHeader(vm, st.date), narrative, choices]);
     };
 
     return V;

@@ -74,7 +74,6 @@ body::after { opacity: .07; }
 .comandante__photo-note { position: absolute; left: 0; right: 0; bottom: 50px; z-index: 4; color: var(--gold-dim); font: 10px var(--font-ui); text-align: center; }
 .comandante__sig { z-index: 4; bottom: 17px; left: 19px; right: 12px; font-size: clamp(15px, 1.4vw, 20px); white-space: nowrap; }
 .comandante__body { padding: 0 0 12px; }
-.comandante__header { height: 56px; padding: 9px 17px; margin: 0 7px 9px; background: url('/img/UI/diplo_details_header.png') center / 100% 100% no-repeat; }
 .comandante__n { font-size: 15px; line-height: 1.1; }
 .comandante__r { margin-top: 3px; color: var(--gold-lit); }
 .comandante__body > .field, .comandante__body > .row { margin-left: 16px; margin-right: 16px; }
@@ -188,6 +187,8 @@ body::after { opacity: .07; }
   align-items: start;
 }
 .diplo-relations-grid > *, .crisis-pair > * { min-width: 0; }
+.diplo-relations-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr)); }
+.diplo-column .banner { flex-wrap: wrap; }
 .diplo-intro {
   display: flex; align-items: center; justify-content: space-between; gap: 15px;
   padding: 13px 18px; border: 1px solid var(--hair); background: #211913;
@@ -315,9 +316,27 @@ body::after { opacity: .07; }
 .forze-pillar__seal { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 12px 0 10px; border: 1px solid var(--force-ink); transform: rotate(45deg); background: #17130F; transition: transform 180ms ease; }
 .forze-pillar__seal .icn { transform: rotate(-45deg); }
 .forze-pillar:hover .forze-pillar__seal { transform: rotate(45deg) scale(1.1); }
-.forze-pillar__name { color: var(--gold-pale); font: 700 11px/1.5 var(--font-display); white-space: nowrap; }
+.forze-pillar__name { color: var(--gold-pale); font: 700 11px/1.5 var(--font-display); }
 .forze-pillar__monogram { color: var(--force-ink); font: 9px/1.5 var(--font-mono); letter-spacing: .05em; }
-.forze-pillar__status { margin-top: 5px; color: rgba(240,229,202,.5); font-size: 9px; white-space: nowrap; }
+.forze-pillar__status { margin-top: 5px; color: rgba(240,229,202,.65); font-size: 9px; }
+.forze-pillar { container-type: inline-size; }
+.forze-pillar__name, .forze-pillar__status {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+}
+@container (width < 76px) {
+  /* The selected movement's full name and status are in the dossier below. */
+  .forze-pillar__name:lang(it), .forze-pillar__status:lang(it) { display: none; }
+  .forze-pillar__monogram:lang(it) { color: var(--gold-pale); font-size: 11px; font-weight: 700; }
+}
+@container (width < 50px) {
+  .forze-pillar__head strong { font-size: clamp(9px, 27cqi, 13px); }
+  .forze-pillar__seal { width: 68cqi; height: 68cqi; }
+  .forze-pillar__name { font-size: 10px; }
+}
 .forze-pillar.is-at-gate .forze-pillar__status { color: #AEC29C; }
 .forze-pillar.is-negative .forze-pillar__status { color: #DF857A; }
 .forze-portico__legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; margin: 10px 0 13px; color: #B4A68A; font: 9px var(--font-mono); }
@@ -475,12 +494,9 @@ body::after { opacity: .07; }
 
 .stage-full { padding: 35px 52px; }
 .stage-full__in { max-width: 1120px; }
-/* The start screen panels sit directly on the bg_start artwork: no fill, no
-   shadow. Only the proclamation photograph keeps its own frame treatment. */
-.stage-full--start .frame:not(.splash__art) {
-  background: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
+/* Only the desktop illustration provides its own backdrops for the panels. */
+@media (width > 1080px) {
+  .stage-full--start .frame:not(.splash__art) { background: transparent !important; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -520,6 +536,9 @@ body::after { opacity: .07; }
   z-index: auto;
 }
 .stage-full--start .splash__art { position: relative; z-index: 1; }
+.stage-full--start .splash__art img { display: block; }
+.stage-full--start .splash__cap { background: rgba(15,11,7,.84); padding: 6px 9px; }
+.stage-full--start .splash__cap i { color: #d4c6a8; }
 
 .stage-full--start .stage-full__in::after {
   content: '';
@@ -576,11 +595,9 @@ body::after { opacity: .07; }
 .start-force__pick:disabled { opacity: .58; cursor: not-allowed; }
 /* Locked playable forces: shown so the opening screen still reads as the whole
    spectrum, marked so the player knows the choice is not yet theirs. */
-.start-force__pick.is-locked { border-style: dashed; filter: grayscale(.72); }
+.start-force__pick.is-locked { border-style: dashed; filter: grayscale(.72); opacity: .8; font-size: 12px; }
 .start-force__pick.is-locked .start-force__emblem { opacity: .5; }
-.start-force__pick.is-locked .start-force__name::after {
-  content: ' 🔒'; font-size: 10px; letter-spacing: 0; opacity: .8;
-}
+.start-force__pick.is-locked .start-force__short { color: var(--gold-pale); }
 .start-force__pick.is-locked:hover { border-color: var(--hair-soft); background: #211A13; }
 .start-force__emblem { flex: 0 0 44px; width: 44px; height: 44px; object-fit: contain; background: #110E0B; border: 1px solid var(--hair-soft); }
 .start-force__short { color: var(--gold-dim); font: 10px var(--font-display); letter-spacing: .08em; }
@@ -588,7 +605,7 @@ body::after { opacity: .07; }
 .start-force__lock { color: var(--gold-dim); font-size: 9px; white-space: nowrap; }
 .start-leader__body { display: grid; grid-template-columns: 156px minmax(0,1fr); align-items: center; gap: 15px; padding: 15px; flex: 1; }
 .start-leader__portrait { position: relative; width: 156px; height: 237px; background: transparent; overflow: hidden; }
-.start-leader__portrait img { position: absolute; top: 4%; left: 2px; width: calc(100% - 4px); height: calc(100% - 36px); object-fit: cover; object-position: 50% 20%; filter: sepia(.25) contrast(1.08); }
+.start-leader__portrait img { position: absolute; top: 4%; left: 2px; width: calc(100% - 4px); height: 82%; object-fit: cover; object-position: 50% 20%; filter: sepia(.25) contrast(1.08); }
 .start-leader__portrait img.start-leader__emblem { object-fit: contain; padding: 18px; filter: sepia(.3) brightness(.84); }
 .start-leader__frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url('/img/UI/leader_frame.png') center / 100% 100% no-repeat; clip-path: inset(2px); }
 .start-leader__photo-note { position: absolute; left: 0; right: 0; bottom: 44px; z-index: 3; color: var(--gold-dim); font: 9px var(--font-ui); text-align: center; }
@@ -598,7 +615,7 @@ body::after { opacity: .07; }
 .start-leader__party-it { margin-top: 5px; color: var(--gold-dim); font: italic 12px var(--font-body); }
 .start-leader__blurb { margin: 20px 0 0; padding-top: 15px; border-top: 1px solid var(--hair-soft); color: rgba(240,229,202,.79); font: 13px/1.8 var(--font-body); }
 .start-difficulty__choices { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px; flex: 1; }
-.start-difficulty .pick { width: 100%; min-height: 80px; margin: 0; color: var(--gold-pale); text-align: left; }
+.start-difficulty .pick { width: 100%; min-height: 80px; margin: 0; color: var(--gold-pale); text-align: center; }
 .start-difficulty .pick__d { color: rgba(240,229,202,.78); }
 /* The three start controls use transparent PNG artwork; text stays in the DOM. */
 .stage-full--start .start-setup .banner {
@@ -714,14 +731,13 @@ body::after { opacity: .07; }
   .resslot { min-width: 110px; padding: 4px 9px; }
 }
 @media (max-width: 1080px) {
-  .stage-full--start .stage-full__in { display: block; aspect-ratio: auto; }
-  .stage-full--start .start-difficulty__choices { grid-template-rows: repeat(3,74px); align-content: start; }
-  .stage-full--start .stage-full__in { padding: 0; }
+  .stage-full--start .stage-full__in { display: block; aspect-ratio: auto; padding: 0; }
   .stage-full--start .stage-full__in::after { display: none; }
   .stage-full--start .splash { height: auto; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .stage-full--start .start-setup { height: auto; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); }
-  .stage-full--start .start-leader__body { grid-template-columns: 156px minmax(0,1fr); gap: 15px; padding: 15px; }
-  .stage-full--start .start-leader__portrait { width: 156px; height: 237px; }
+  .stage-full--start .start-leader .frame { background: #e2d8c1 !important; }
+  .stage-full--start .start-leader__blurb { margin-top: 12px; padding-top: 10px; }
+  .stage-full--start .start-difficulty__choices { grid-template-rows: 58px; }
   .start-setup { grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); }
   .start-difficulty { grid-column: 1 / -1; }
   /* Three difficulties side by side; two would orphan the third on its own row. */
@@ -735,10 +751,11 @@ body::after { opacity: .07; }
   .resbar { flex-wrap: wrap; }
 }
 @media (max-width: 700px) {
-  .stage-full--start .start-difficulty__choices { grid-template-rows: repeat(3,74px); }
+  .stage-full--start .start-difficulty__choices { grid-template-rows: repeat(3,58px); }
   .stage-full--start .splash, .stage-full--start .start-setup { grid-template-columns: 1fr; }
-  .stage-full--start .start-leader__body { grid-template-columns: 140px minmax(0,1fr); gap: 11px; padding: 11px; }
-  .stage-full--start .start-leader__portrait { width: 140px; height: 213px; }
+  .stage-full--start .splash__t { font-size: clamp(20px, 7vw, 34px); }
+  .stage-full--start .start-leader__body { grid-template-columns: clamp(110px, 34vw, 140px) minmax(0,1fr); gap: 11px; padding: 11px; }
+  .stage-full--start .start-leader__portrait { width: 100%; height: auto; aspect-ratio: 132 / 200; }
   .navrow { justify-content: flex-start; padding: 6px 9px; }
   .navbtn { flex: 0 0 116px; min-height: 40px; padding: 4px 8px; }
   .start-setup { grid-template-columns: 1fr; }
@@ -763,7 +780,6 @@ body::after { opacity: .07; }
   .col--r { order: 1; }
   .board > .col:not(.col--l):not(.col--r) { order: 2; }
   .comandante__ph { height: 260px; max-width: 225px; margin: 8px auto 0; }
-  .comandante__header { max-width: 290px; margin-left: auto; margin-right: auto; }
   .comandante__body > .field, .comandante__body > .row { max-width: 290px; margin-left: auto; margin-right: auto; }
   .archive-social { grid-template-columns: 1fr; }
   .start-force__pick { min-height: 61px; padding: 7px 10px; }
@@ -796,32 +812,6 @@ body::after { opacity: .07; }
 }
 .start-difficulty .pick[data-tip]:hover::after,
 .start-difficulty .pick[data-tip]:focus-visible::after { opacity: 1; visibility: visible; }
-
-/* ---------------------------------------------------------------------------
-   Inline event panel.
-   Events are not overlays: the centre column renders the current event (or the
-   month's event board) directly above the active tab. The modal markup is
-   reused, so the scrim has to stop behaving like a full-screen backdrop.
-   --------------------------------------------------------------------------- */
-.inline-event { margin-bottom: 10px; }
-.inline-event .scrim {
-  position: static;
-  inset: auto;
-  display: block;
-  padding: 0;
-  background: none;
-  backdrop-filter: none;
-}
-.inline-event .modal {
-  max-width: none;
-  width: 100%;
-  margin: 0;
-  border: 1px solid var(--hair);
-  box-shadow: var(--flat-shadow-sm);
-  animation: none;
-}
-.inline-event .modal__bd { max-height: 46vh; overflow-y: auto; }
-.inline-event .decpanel__photo { display: none; }
 
 /* Tabs are shut while the month's event is unresolved. The lock is a visual
    cue only; navRow also sets the disabled attribute. */

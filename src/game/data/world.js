@@ -244,7 +244,7 @@
     { id: 'interno', zh: '内政与司法', it: 'Interni e Giustizia', power: 0.15,
       holder: { zh: '伊奇利奥·巴奇', it: 'Icilio Bacci' } },
     { id: 'difesa', zh: '国防', it: 'Difesa', power: 0.15,
-      holder: { zh: '乔瓦尼·霍斯特-文图里', it: 'Giovanni Host-Venturi' } },
+      holder: { zh: '乔瓦尼·奥斯蒂·文图里', it: 'Giovanni Host-Venturi' } },
     { id: 'finanze', zh: '财政', it: 'Finanze', power: 0.14,
       holder: { zh: '马菲奥·潘塔莱奥尼', it: 'Maffeo Pantaleoni' } },
     { id: 'economia', zh: '公共经济', it: 'Economia pubblica', power: 0.13,

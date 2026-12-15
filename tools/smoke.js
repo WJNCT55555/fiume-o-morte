@@ -112,6 +112,12 @@ W.ADVISORS.forEach(advisor => {
   const s = Eng.createState('1919-09', 'historical', 7);
   const projected = F.Sel.advisors(s);
   ok(projected.length === W.ADVISORS.length, '顾问列表长度与数据一致');
+  const venturi = projected.find(a => a.id === 'hostventuri');
+  const defence = W.MINISTRIES.find(m => m.id === 'difesa').holder;
+  ok(venturi?.unlocked && venturi.zh === defence.zh && venturi.it === defence.it && venturi.faction === 'fascisti',
+    '文图里在开局可以任命，姓名与国防执政官一致');
+  ok(projected.some(a=>a.id==='grossich') && !projected.some(a=>a.id==='blasich'),
+    '名册保留格罗西奇，不再列入布拉西奇');
   const carli = projected.find(a => a.id === 'carli');
   ok(carli?.faction === 'futuristi' && carli.factionZh === '未来主义者' && carli.factionIt === 'Futuristi',
     '卡利的顾问席和顾问菜单应显示未来主义者');
@@ -123,6 +129,7 @@ W.ADVISORS.forEach(advisor => {
         `Sel.advisors 必须传出 ${a.id} 的肖像（否则界面退回字母缩写）`);
     }
     ok(row.factionZh && row.factionIt !== undefined, `顾问 ${a.id} 的派系名必须双语`);
+    ok(row.bio.zh && row.bio.it && !/[一-龥]/.test(row.bio.it), `顾问 ${a.id} 的简介必须双语`);
   });
 }
 /* Advisor menus must preview and execute the selected directive, and enforce
@@ -156,6 +163,18 @@ W.ADVISORS.forEach(advisor => {
       ok(result.state.advisors.lastAction === s.monthIndex, `${advisor.id}/${option.id} must start the shared cooldown`);
     });
   });
+  const appointed = Eng.dispatch({ ...advisorState('keller'), funds: 99 },
+    { type: 'HIRE_ADVISOR', advisorId: 'hostventuri' }).state;
+  const directives = F.Sel.advisorView(appointed, 'hostventuri').actions;
+  ok(!directives[0].enabled && directives[0].restriction.zh.includes('100') && directives[1].enabled,
+    '经费不足时仍能召集街区代表');
+  const budget = { type: 'USE_ADVISOR', advisorId: 'hostventuri', optionId: 'defence_budget' };
+  const denied = Eng.dispatch(appointed, budget).state;
+  ok(denied.ap === appointed.ap && denied.funds === 99 && denied.advisors.lastAction === appointed.advisors.lastAction,
+    '经费不足时城防指令不扣费、不触发冷却');
+  const paid = Eng.dispatch({ ...appointed, funds: 100 }, budget).state;
+  ok(paid.funds === 0 && paid.order.milizia === appointed.order.milizia + 240 &&
+    F.Sel.advisorView(paid, 'keller').actions.every(o => !o.enabled), '文图里使用经费并与凯勒共享冷却');
   const s = advisorState('keller');
   const used = Eng.dispatch(s, { type: 'USE_ADVISOR', advisorId: 'keller', optionId: 'reconnaissance' }).state;
   ok(used.order.milizia === s.order.milizia + 140 && used.order.fervour === s.order.fervour,

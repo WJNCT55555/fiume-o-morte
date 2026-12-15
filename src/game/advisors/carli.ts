@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const carli: Advisor = { id: 'carli',     zh: '马里奥·卡利', it: 'Mario Carli', faction: 'futuristi',
-      bio: { zh: '未来主义者、《铁头》报主编，也是阿迪蒂协会的领袖。他的排版比他的政纲更有名。', it: 'Futurista, direttore di Testa di Ferro e dirigente dell’associazione degli Arditi. La sua impaginazione è più celebre del suo programma.' },
+      bio: {
+        zh: '披着黑衫的未来主义诗人，把战壕的硝烟与速度的癫狂写进《铁头》的铅字里。对他而言，阜姆不是一张冷冰冰的领土契约，而是一场永不落幕的街垒狂欢——只有艺术与暴力能炸碎平庸的资产阶级秩序。',
+        it: 'Poeta futurista in camicia nera, imprime nei caratteri di piombo della «Testa di Ferro» il fumo delle trincee e la follia della velocità. Per lui Fiume è un carnevale senza fine sulle barricate, ben oltre la fredda carta di un trattato. Solo l’arte e la violenza possono far saltare il mediocre ordine borghese.'
+      },
       portrait: 'img/Portrait/Portrait_mario_carli.png',
       actions: [
         { id: 'newspaper', text: { zh: '出版《铁头》号外', it: 'Numero unico di Testa di Ferro' },

@@ -433,7 +433,7 @@
        or in the post-siege political game). */
     {
       id: 'ending_fascio', priority: 4, route: 'annexione', zh: '法西斯城邦', it: 'La città fascista', tag: '失败',
-      body: { zh: '君塔的小队、霍斯特-文图里的军团兵旧部、罗马的预算。阜姆成为意大利法西斯主义的第一座"解放"城市——比埃塞俄比亚早十四年，比阿尔巴尼亚早十七年。\n\n' +
+      body: { zh: '君塔的小队、奥斯蒂·文图里的军团兵旧部、罗马的预算。阜姆成为意大利法西斯主义的第一座"解放"城市——比埃塞俄比亚早十四年，比阿尔巴尼亚早十七年。\n\n' +
           '1919 年从 Ronchi 走来的那批人的名字被从街牌上刮掉，换上了另一个人的名字。那个人的诗你读过，而且你比他写得好。',
           it: 'Le squadre di Giunta, i vecchi legionari di Host-Venturi, il bilancio di Roma. Fiume diventa la prima città "liberata" dal fascismo italiano: quattordici anni prima dell\'Etiopia, diciassette prima dell\'Albania.\n\n' +
           'I nomi di quelli che nel 1919 partirono da Ronchi vengono raschiati dalle targhe stradali e sostituiti con il nome di un altro. Un uomo i cui versi hai letto, e che scriveva peggio di te.' },

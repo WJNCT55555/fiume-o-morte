@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const micheletti: Advisor = { id: 'micheletti', zh: '彼得罗·米凯莱蒂', it: 'Pietro Micheletti', faction: 'arditi',
-      bio: { zh: '阿迪蒂军官，1920 年 12 月被派去和诗人谈投降条件的那个人。', it: 'Ufficiale degli Arditi, inviato nel dicembre 1920 a discutere con il Poeta le condizioni della resa.' },
+      bio: {
+        zh: '从死人堆里爬出来的阿迪蒂突击队军官，对宪章条文与政治空谈嗤之以鼻。他信奉的只有战壕里的“我不在乎”信条、匕首的寒光，以及对“指挥官”近乎盲目的效忠——他是这座孤城最锋利、也最危险的獠牙。',
+        it: 'Ufficiale degli Arditi riemerso da un mucchio di cadaveri, ride degli articoli della Carta e delle chiacchiere dei politici. Crede solo nel «Me ne frego» delle trincee, nel freddo lampo del pugnale e nella fedeltà quasi cieca al Comandante. È la zanna più affilata e più pericolosa di questa città isolata.'
+      },
       portrait: 'img/Portrait/Portrait_pietro_micheletti.png',
       actions: [
         { id: 'discipline', text: { zh: '整训军团', it: 'Inquadrare la Legione' },

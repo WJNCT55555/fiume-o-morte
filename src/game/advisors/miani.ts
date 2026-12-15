@@ -1,7 +1,10 @@
 import type { Advisor } from '../content/types';
 
 export const miani: Advisor = { id: 'miani',     zh: '埃尔科莱·米亚尼', it: 'Ercole Miani', faction: 'arditi',
-      bio: { zh: '军团的组织者。他知道城里每一支步枪在哪，也知道它们的枪栓锈到什么程度。', it: 'Organizzatore della Legione. Sa dove si trova ogni fucile della città e quanto è arrugginito il suo otturatore.' },
+      bio: {
+        zh: '背叛了哈布斯堡双头鹰的的里雅斯特青年，在军官肩章下藏着一颗同情工团革命的心。他是穿梭于老牌爱国者与激进改革派之间的孤独桥梁，在理想与纪律的撕裂中，始终将枪口死死对准罗马的围困者。',
+        it: 'Giovane triestino che ha tradito l’aquila bicipite degli Asburgo, sotto le spalline da ufficiale nasconde un cuore che batte per la rivoluzione sindacalista. Fa da solo la spola fra i vecchi patrioti e i riformatori radicali. Diviso fra ideali e disciplina, tiene il fucile puntato contro gli assedianti di Roma.'
+      },
       portrait: 'img/Portrait/Portrait_ercole_miani.png',
       actions: [
         { id: 'inventory', text: { zh: '清点军械与粮秣', it: 'Rassegna di armi e viveri' },

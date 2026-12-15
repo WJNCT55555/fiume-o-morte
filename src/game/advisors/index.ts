@@ -5,9 +5,9 @@ import { gigante } from './gigante';
 import { micheletti } from './micheletti';
 import { miani } from './miani';
 import { giuriati } from './giuriati';
-import { blasich } from './blasich';
 import { grossich } from './grossich';
 import { giulietti } from './giulietti';
+import { hostventuri } from './hostventuri';
 
 export const INITIAL_ADVISORS = [
   deambris,
@@ -17,7 +17,7 @@ export const INITIAL_ADVISORS = [
   micheletti,
   miani,
   giuriati,
-  blasich,
   grossich,
   giulietti,
+  hostventuri,
 ];

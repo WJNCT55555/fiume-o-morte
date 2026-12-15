@@ -10,7 +10,10 @@ export const giulietti: Advisor = { id: 'giulietti', zh: '朱塞佩·朱列蒂',
       faction: 'sindacalisti',
       require: function (s) { return !!s.flags.persia; },
       requireText: { zh: '需要接收「波斯号」送来的物资。', it: 'Occorre accettare il carico della Persia.' },
-      bio: { zh: '海事工人联合会领袖，把波斯号从墨西拿海峡开进阜姆的人。他手上没有兵，只有海员——而封锁线是由海员值守的。', it: 'Capo della Federazione della gente di mare, portò la Persia a Fiume dallo Stretto di Messina. Non dispone di soldati, ma di marinai: gli stessi che sorvegliano il blocco.' },
+      bio: {
+        zh: '盘踞热那亚港口的工运领袖，用对水手的绝对掌控权为阜姆维系着一条灰色的海上生命线。他不断策动满载军火与面包的商船叛逃至此，把这座亚得里亚海小城当作撬动并炸毁意大利旧体制的终极杠杆。',
+        it: 'Dal porto di Genova questo capo sindacale, padrone incontrastato dei marittimi, tiene in vita Fiume per vie di mare al limite della legalità. Convince gli equipaggi dei mercantili carichi di armi e pane a disertare e a far rotta sulla città. Vuole fare di questo piccolo porto adriatico la leva che scardinerà il vecchio ordine italiano.'
+      },
       portrait: 'img/Portrait/Portrait_giuseppe_giulietti.png',
       actions: [
         { id: 'open_blockade', text: { zh: '让海事工人放行', it: 'Far aprire il blocco dalla gente di mare' },

@@ -29,7 +29,7 @@ export function ModalLayer() {
   useEffect(() => {
     if (!modal && !resume) return;
     const timer = window.setTimeout(() => {
-      const target = modal === 'advdeck' ? '.roster-card[aria-pressed="true"]'
+      const target = modal === 'advdeck' ? '.roster-tabs [aria-pressed="true"]'
         : modal === 'advisor' ? '.modal--advisor .opt:enabled, .modal--advisor .btn--primary'
         : '.scrim.show button.opt:not([disabled]), .scrim.show button.evrow:not([disabled]), .scrim.show button.btn:not([disabled])';
       document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
@@ -44,9 +44,7 @@ export function ModalLayer() {
   if (!modal) return null;
   if (modal === 'sandbox' && state?.difficulty === 'sandbox' && !state.ending) return <SandboxMenu />;
 
-  // Events are rendered inline in the centre column (see GameScreen), matching
-  // the reference project. SuperEventLayer owns the independent major-moment
-  // presentation. This layer contains card and advisor menus, decks and settings.
+  // GameScreen owns pending decisions. SuperEventLayer handles major moments.
   if (state && modal === 'advdeck') return <AdvisorRoster />;
   if (state && ['card', 'deck', 'advisor'].includes(modal)) {
     let node: Node | null = null;
@@ -82,7 +80,7 @@ export function ModalLayer() {
         <div className="setlang__row">
           {legacyUI.I18N.LANGS.map((L: { id: string; native: string; enabled: boolean }) => {
             const active = legacyUI.I18N.lang === L.id;
-            return <button key={L.id}
+            return <button key={L.id} data-language={L.id}
               className={'langbtn ' + (active ? 'is-on' : L.enabled ? '' : 'is-off')}
               disabled={!L.enabled}
               aria-current={active ? 'true' : undefined}
@@ -106,7 +104,7 @@ export function ModalLayer() {
         {legacyToReact(legacyUI.Orn.icon('gear', 16), refresh, 'set-sandbox-ic')}
         <span className="setbtn__n">{T('sandbox.title')}</span>
       </button>}
-      <button className="setbtn" onClick={actions.about}>
+      <button className="setbtn" data-action="about" onClick={actions.about}>
         {legacyToReact(legacyUI.Orn.icon('laurel', 16), refresh, 'set-about-ic')}
         <span className="setbtn__n">{T('set.about')}</span>
       </button>

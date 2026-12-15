@@ -104,6 +104,8 @@ export interface GameEvent {
   date?: { y: number; m: number; d?: number };
   title: LocalizedText;
   body: LocalizedText;
+  /** Optional artwork for this event, relative to public/. */
+  illustration?: string;
   opening?: boolean;
   once?: boolean;
   repeatable?: boolean;
